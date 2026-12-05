@@ -6,6 +6,7 @@ import { addDaysKey, fromKey, sortPosts, todayKey, weekdayName } from './dates'
 import { findFlags } from './safety'
 import { canPlace, findSlot, perWeek } from './schedule'
 import { openSaver, type Saver } from './persist'
+import { draftPosts, freshIdeas } from './ai'
 
 export type Route = 'today' | 'campaign' | 'ideas' | 'calendar'
 export const ROUTES: Route[] = ['today', 'campaign', 'ideas', 'calendar']
@@ -115,6 +116,7 @@ function useStoreValue() {
   const [calendarFocus, setCalendarFocus] = useState<string | null>(null)
   const [fieldTip, setFieldTip] = useState<FieldTip>(null)
   const [ideasLoading, setIdeasLoading] = useState(false)
+  const [aiBusy, setAiBusy] = useState<null | 'ideas' | 'calendar'>(null)
   const [draft, setDraft] = useState<Campaign>(() => sampleCampaign())
   const [draftErrors, setDraftErrors] = useState<{ showName?: string; topic?: string }>({})
   const [coachCollapsed, setCoachCollapsed] = useState(false)
@@ -327,13 +329,28 @@ function useStoreValue() {
     window.setTimeout(() => {
       setPlan(d => {
         const next = (d.ideaSet === 0 ? 1 : 0) as 0 | 1
-        return { ...d, ideaSet: next, ideas: sampleIdeas(next, d.campaign?.id) }
+        return { ...d, ideaSet: next, ideaOrigin: 'sample', ideas: sampleIdeas(next, d.campaign?.id) }
       })
       setIdeasLoading(false)
     }, 1300)
   }, [setPlan])
 
-  const addToCalendar = useCallback(() => {
+  const getFreshIdeas = useCallback(async () => {
+    const c = plan?.campaign
+    if (!c || aiBusy) return
+    setAiBusy('ideas')
+    const got = await freshIdeas(c, todayKey())
+    setAiBusy(null)
+    if (!got) { showToast("I couldn't reach Claude just now, so your ideas are still here."); return }
+    setPlan(d => ({
+      ...d,
+      ideaOrigin: 'claude',
+      ideas: got.map(i => ({ id: `idea-${uid()}`, campaignId: c.id, ...i, sourceName: null, sourceUrl: null, publishedAt: null, origin: 'claude', selected: false })),
+    }))
+  }, [plan, aiBusy, setPlan, showToast])
+
+  const addToCalendar = useCallback(async () => {
+    if (aiBusy) return
     const c = plan?.campaign
     if (!c) return
     const chosen = plan.ideas.filter(i => i.selected)
@@ -362,13 +379,24 @@ function useStoreValue() {
       posts = [...posts, p]
       created.push(p)
     })
+    setAiBusy('calendar')
+    const drafts = await draftPosts(c, chosen.map((i, n) => ({ title: i.title, whyNow: i.whyNow, angle: i.angle, platform: created[n].platform })))
+    setAiBusy(null)
+    if (drafts) {
+      created.forEach((p, n) => {
+        const d = drafts[n]
+        const upd = { ...p, hook: d.hook || p.hook, caption: d.caption || p.caption, hashtags: d.hashtags || p.hashtags, cta: d.cta || p.cta }
+        created[n] = upd
+        posts = posts.map(x => x.id === p.id ? upd : x)
+      })
+    }
     setPlan(d => ({ ...d, posts: posts.sort(sortPosts), ideas: d.ideas.map(i => ({ ...i, selected: false })) }))
     setHighlightIds(created.map(p => p.id))
     setCalendarFocus(created.map(p => p.date).sort()[0])
     window.setTimeout(() => setHighlightIds([]), 4000)
     go('calendar')
-    showToast(created.length === 1 ? 'Added 1 draft to your calendar.' : `Added ${created.length} drafts to your calendar.`)
-  }, [plan, go, showToast, setPlan])
+    showToast(`${created.length === 1 ? 'Added 1 draft to your calendar.' : `Added ${created.length} drafts to your calendar.`}${drafts ? ' Claude wrote a first version. Make it sound like you.' : ''}`)
+  }, [plan, aiBusy, go, showToast, setPlan])
 
   // ---------- posts ----------
   const updatePost = useCallback((id: string, patch: Partial<Post>) => {
@@ -467,7 +495,7 @@ function useStoreValue() {
     toast, setToast, showToast,
     highlightIds, calendarFocus, setCalendarFocus,
     fieldTip, setFieldTip,
-    ideasLoading, toggleIdea, findNewIdeas, addToCalendar,
+    ideasLoading, toggleIdea, findNewIdeas, addToCalendar, getFreshIdeas, aiBusy,
     draft, setDraft, draftErrors, setDraftErrors, saveCampaign, fillSample,
     updatePost, movePost, checkMove, approvePost, markPosted,
     coachCollapsed, setCoachCollapsed, coachSheetOpen, setCoachSheetOpen,

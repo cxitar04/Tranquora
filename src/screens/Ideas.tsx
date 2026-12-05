@@ -12,6 +12,7 @@ const LABELS = {
   search: { label: 'Ideas from recent sources', note: "These come from what people are publishing about your topic now. That shows what people are talking about, not what's proven to work." },
   general: { label: 'General ideas', note: "Live search isn't on, so these come from AI and have no sources." },
   sample: { label: 'Sample ideas', note: 'These are sample ideas for the demo, so they have no sources.' },
+  claude: { label: 'Ideas from Claude', note: 'These have no sources. Check any facts before you post.' },
 }
 
 function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
@@ -47,7 +48,8 @@ function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
 }
 
 export function IdeasScreen() {
-  const { ideas, ideaOrigin, ideasLoading, findNewIdeas, addToCalendar, campaign, go } = useStore()
+  const { ideas, ideaOrigin, ideasLoading, findNewIdeas, addToCalendar, getFreshIdeas, aiBusy, campaign, go } = useStore()
+  const busy = ideasLoading || !!aiBusy
   const count = ideas.filter(i => i.selected).length
   const meta = LABELS[ideaOrigin]
 
@@ -73,7 +75,9 @@ export function IdeasScreen() {
         <p className="flex items-start gap-2 text-label font-normal text-ink-muted"><Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />{meta.note}</p>
       </div>
 
-      {ideasLoading ? (
+      {aiBusy === 'ideas' ? (
+        <Loading text="Thinking... Claude is finding fresh ideas for your show." />
+      ) : ideasLoading ? (
         <Loading text="Finding ideas for your show..." />
       ) : ideas.length === 0 ? (
         <Card className="mt-6 p-6">
@@ -87,10 +91,11 @@ export function IdeasScreen() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Button disabled={count < 1 || count > 3 || ideasLoading} onClick={addToCalendar}>Add to my calendar</Button>
-        <Button variant="second" disabled={ideasLoading} onClick={findNewIdeas}>Find new ideas</Button>
+        <Button disabled={count < 1 || count > 3 || busy} onClick={addToCalendar}>{aiBusy === 'calendar' ? 'Thinking...' : 'Add to my calendar'}</Button>
+        <Button variant="second" disabled={busy} onClick={getFreshIdeas}>{aiBusy === 'ideas' ? 'Thinking...' : 'Get fresh ideas'}</Button>
+        <Button variant="second" disabled={busy} onClick={findNewIdeas}>Find new ideas</Button>
         <p className="text-label font-normal text-ink-muted" aria-live="polite">
-          {count === 0 ? 'Tick 1 to 3 ideas.' : count === 3 ? '3 picked. That is the most for one week.' : `${count} picked.`}
+          {aiBusy === 'calendar' ? 'Thinking... Claude is drafting your posts.' : count === 0 ? 'Tick 1 to 3 ideas.' : count === 3 ? '3 picked. That is the most for one week.' : `${count} picked.`}
         </p>
       </div>
     </div>

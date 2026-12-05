@@ -4,7 +4,7 @@ export type Goal = 'More listeners' | 'More followers' | 'More email signups' | 
 export type Platform = 'Instagram' | 'Facebook' | 'LinkedIn' | 'YouTube' | 'TikTok' | 'Newsletter'
 export type Weekday = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
 export type PostStatus = 'draft' | 'approved' | 'posted'
-export type IdeaOrigin = 'sample' | 'search' | 'general'
+export type IdeaOrigin = 'sample' | 'search' | 'general' | 'claude'
 
 export const PLATFORMS: Platform[] = ['Instagram', 'Facebook', 'LinkedIn', 'YouTube', 'TikTok', 'Newsletter']
 export const GOALS: Goal[] = ['More listeners', 'More followers', 'More email signups', 'More clients']

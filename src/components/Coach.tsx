@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronsRight, MessageCircle, X } from 'lucide-react'
+import { Check, ChevronsRight, MessageCircle, Send, X } from 'lucide-react'
 import { useStore, useTodayInfo } from '@/lib/store'
 import { coachFor, FIELD_TIPS, STEPS, type CoachAction, type CoachView } from '@/lib/coach'
 import { applyFix, findFlags } from '@/lib/safety'
+import { askCoach, suggestPost, type CoachContext } from '@/lib/ai'
 import { Button } from './ui/button'
 import { Tag } from './ui/tag'
 import { cn } from '@/lib/utils'
@@ -38,7 +39,7 @@ export function useCoach() {
 
   const selectedIdeas = s.ideas.filter(i => i.selected).length
   const disabled =
-    (view.button.action === 'add-to-calendar' && (selectedIdeas < 1 || selectedIdeas > 3)) ||
+    (view.button.action === 'add-to-calendar' && (selectedIdeas < 1 || selectedIdeas > 3 || !!s.aiBusy)) ||
     (view.button.action === 'open-today-post' && !t.task)
 
   const run = (a: CoachAction) => {
@@ -68,7 +69,9 @@ export function useCoach() {
       }
     }
   }
-  return { view, run, disabled, tipKey: s.route === 'campaign' && !editorPost ? s.fieldTip : null }
+  const screenName = editorPost ? 'Post editor' : { today: 'Today', campaign: 'Campaign (the brief)', ideas: 'Ideas', calendar: 'Calendar' }[s.route]
+  const ctx: CoachContext = { screen: screenName, step: `${view.step}. ${STEPS[view.step - 1]}`, campaign: s.campaign, post: editorPost }
+  return { view, run, disabled, ctx, editorPost, updatePost: s.updatePost, aiBusy: s.aiBusy, tipKey: s.route === 'campaign' && !editorPost ? s.fieldTip : null }
 }
 
 function StepTracker({ step }: { step: number }) {
@@ -133,15 +136,57 @@ function CoachAlerts() {
 
 const CHIPS = ["Why this step?", "What's next?", 'Help me write it'] as const
 
-export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; onClose?: () => void }) {
-  const { view, run, disabled, tipKey } = useCoach()
-  const [answer, setAnswer] = useState<{ chip: string; text: string } | null>(null)
-  useEffect(() => setAnswer(null), [view.key])
+type Answer = { label: string; text: string; suggestion?: { hook: string; caption: string }; fromClaude: boolean }
 
-  const answers: Record<(typeof CHIPS)[number], string> = {
+export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; onClose?: () => void }) {
+  const { view, run, disabled, tipKey, ctx, editorPost, updatePost } = useCoach()
+  const [answer, setAnswer] = useState<Answer | null>(null)
+  const [pending, setPending] = useState<string | null>(null)
+  const [question, setQuestion] = useState('')
+  const callId = useRef(0)
+  const answerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (answer || pending) answerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [answer, pending])
+  useEffect(() => { callId.current++; setAnswer(null); setPending(null) }, [view.key])
+
+  const scripted: Record<(typeof CHIPS)[number], string> = {
     'Why this step?': view.why,
     "What's next?": view.next,
     'Help me write it': view.help,
+  }
+
+  const ask = async (label: string, q: string, fallback: string, write?: boolean) => {
+    if (pending) return
+    const id = ++callId.current
+    setPending(label); setAnswer(null)
+    if (write && editorPost) {
+      const sug = await suggestPost(ctx)
+      if (id !== callId.current) return
+      setPending(null)
+      setAnswer(sug
+        ? { label, text: 'Here is a new hook and caption in your tone. Nothing changes until you tap "Use this".', suggestion: sug, fromClaude: true }
+        : { label, text: fallback, fromClaude: false })
+      return
+    }
+    const text = await askCoach(q, ctx)
+    if (id !== callId.current) return
+    setPending(null)
+    setAnswer({ label, text: text ?? fallback, fromClaude: !!text })
+  }
+
+  const onChip = (c: (typeof CHIPS)[number]) => {
+    if (answer?.label === c && !pending) { setAnswer(null); return }
+    const q = c === 'Why this step?' ? 'Why does this step matter right now?'
+      : c === "What's next?" ? 'What should I do next?'
+      : 'Help me write the words for this step.'
+    ask(c, q, scripted[c], c === 'Help me write it')
+  }
+
+  const onAsk = (e: React.FormEvent) => {
+    e.preventDefault()
+    const q = question.trim()
+    if (!q || pending) return
+    setQuestion('')
+    ask(q, q, `${view.now} ${view.next}`)
   }
 
   return (
@@ -198,25 +243,67 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
         {CHIPS.map(c => (
           <button
             key={c}
-            onClick={() => setAnswer(answer?.chip === c ? null : { chip: c, text: answers[c] })}
-            aria-pressed={answer?.chip === c}
+            onClick={() => onChip(c)}
+            disabled={!!pending}
+            aria-pressed={answer?.label === c}
             className={cn(
-              'min-h-[44px] rounded-pill border px-3 py-1.5 text-label transition-colors duration-300',
-              answer?.chip === c ? 'border-ink bg-ink text-night' : 'border-line text-ink hover:bg-night/40',
+              'min-h-[44px] rounded-pill border px-3 py-1.5 text-label transition-colors duration-300 disabled:cursor-not-allowed',
+              answer?.label === c || pending === c ? 'border-ink bg-ink text-night' : 'border-line text-ink hover:bg-night/40',
             )}
           >
             {c}
           </button>
         ))}
       </div>
-      <AnimatePresence initial={false}>
-        {answer && (
-          <motion.div {...fade} className="mt-3 rounded-[12px] border border-line p-3" aria-live="polite">
-            <p className="flex items-center gap-1.5 text-label uppercase tracking-[0.16em] text-ink-muted"><MessageCircle aria-hidden className="h-4 w-4" />{answer.chip}</p>
-            <p className="mt-1">{answer.text}</p>
-          </motion.div>
+      <div aria-live="polite" ref={answerRef}>
+        {pending && (
+          <p className="mt-3 flex items-center gap-2 text-ink-muted" role="status">
+            <span aria-hidden className="pulse-dot h-2.5 w-2.5 rounded-pill bg-sunrise" />Thinking...
+          </p>
         )}
-      </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {answer && !pending && (
+            <motion.div {...fade} className="mt-3 rounded-[12px] border border-line/40 p-3">
+              <p className="flex items-center gap-1.5 text-label text-ink-muted"><MessageCircle aria-hidden className="h-4 w-4 shrink-0" /><span className="truncate">{answer.label}</span></p>
+              <p className="mt-1">{answer.text}</p>
+              {answer.suggestion && editorPost && (
+                <div className="mt-3 space-y-2">
+                  <div>
+                    <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Hook</p>
+                    <p className="font-semibold">{answer.suggestion.hook}</p>
+                  </div>
+                  <div>
+                    <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Caption</p>
+                    <p>{answer.suggestion.caption}</p>
+                  </div>
+                  <Button size="sm" variant="second" onClick={() => {
+                    updatePost(editorPost.id, { hook: answer.suggestion!.hook, caption: answer.suggestion!.caption })
+                    setAnswer({ label: answer.label, text: 'Done. Your new hook and caption are in the post. Read them, check the safety box, then approve.', fromClaude: false })
+                  }}>Use this</Button>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <form onSubmit={onAsk} className="mt-4">
+        <label htmlFor="coach-ask" className="text-label uppercase tracking-[0.16em] text-ink-muted">Ask your coach</label>
+        <div className="mt-1.5 flex gap-2">
+          <input
+            id="coach-ask"
+            value={question}
+            onChange={e => setQuestion(e.target.value)}
+            maxLength={400}
+            placeholder="How long should my clip be?"
+            className="min-h-[44px] w-full rounded-input border border-line bg-night px-3 text-body text-ink placeholder:text-ink-muted/70"
+          />
+          <button type="submit" disabled={!!pending || !question.trim()} aria-label="Ask"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-pill border border-line text-ink disabled:opacity-50">
+            <Send aria-hidden className="h-4 w-4" />
+          </button>
+        </div>
+      </form>
 
       <p className="mt-3 text-label font-normal text-ink-muted">I help you plan. I don't give health or medical advice.</p>
     </section>
