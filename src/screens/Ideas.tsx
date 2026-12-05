@@ -1,0 +1,98 @@
+import { ExternalLink, Info } from 'lucide-react'
+import { useStore } from '@/lib/store'
+import type { Idea } from '@/lib/types'
+import { monthDay } from '@/lib/dates'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Tag } from '@/components/ui/tag'
+import { Loading, ShowLine } from '@/components/Shell'
+
+const LABELS = {
+  search: { label: 'Ideas from recent sources', note: "These come from what people are publishing about your topic now. That shows what people are talking about, not what's proven to work." },
+  general: { label: 'General ideas', note: "Live search isn't on, so these come from AI and have no sources." },
+  sample: { label: 'Sample ideas', note: 'These are sample ideas for the demo, so they have no sources.' },
+}
+
+function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
+  const { toggleIdea } = useStore()
+  return (
+    <Card className={idea.selected ? 'border-2 border-ink p-4 sm:p-6' : 'p-4 sm:p-6'}>
+      <h2 className="font-display text-heading">{idea.title}</h2>
+      <dl className="mt-3 space-y-3">
+        <div>
+          <dt className="text-label text-ink-muted">Why now</dt>
+          <dd>{idea.whyNow}</dd>
+        </div>
+        <div>
+          <dt className="text-label text-ink-muted">Your angle</dt>
+          <dd>{idea.angle}</dd>
+        </div>
+      </dl>
+      {idea.sourceName && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-label font-normal text-ink-muted">
+          {idea.sourceUrl ? (
+            <a href={idea.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-4">
+              {idea.sourceName}<ExternalLink aria-hidden className="h-3.5 w-3.5" /><span className="sr-only">(opens in a new tab)</span>
+            </a>
+          ) : <span className="font-semibold text-ink">{idea.sourceName}</span>}
+          <span>{idea.publishedAt ? `Published ${monthDay(idea.publishedAt)}` : 'Date not listed'}</span>
+        </p>
+      )}
+      <Checkbox id={`use-${idea.id}`} className="mt-3" checked={idea.selected} disabled={disabled} onCheckedChange={() => toggleIdea(idea.id)}>
+        Use this idea
+      </Checkbox>
+    </Card>
+  )
+}
+
+export function IdeasScreen() {
+  const { ideas, ideaOrigin, ideasLoading, findNewIdeas, addToCalendar, campaign, go } = useStore()
+  const count = ideas.filter(i => i.selected).length
+  const meta = LABELS[ideaOrigin]
+
+  if (!campaign) {
+    return (
+      <div className="mx-auto max-w-[720px]">
+        <h1 className="font-display text-hero">Ideas for your show</h1>
+        <Card className="mt-6 p-6">
+          <p>Set up your show first, and I'll find ideas that fit it.</p>
+          <Button className="mt-4" onClick={() => go('campaign')}>Set up my show</Button>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-[760px]">
+      <h1 className="font-display text-hero">{ideas.length || 5} ideas for this week</h1>
+      <div className="mt-2"><ShowLine /></div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Tag>{meta.label}</Tag>
+        <p className="flex items-start gap-2 text-label font-normal text-ink-muted"><Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />{meta.note}</p>
+      </div>
+
+      {ideasLoading ? (
+        <Loading text="Finding ideas for your show..." />
+      ) : ideas.length === 0 ? (
+        <Card className="mt-6 p-6">
+          <p>No ideas yet.</p>
+          <Button className="mt-4" variant="second" onClick={findNewIdeas}>Find new ideas</Button>
+        </Card>
+      ) : (
+        <div className="mt-6 space-y-6">
+          {ideas.map(i => <IdeaCard key={i.id} idea={i} disabled={!i.selected && count >= 3} />)}
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Button disabled={count < 1 || count > 3 || ideasLoading} onClick={addToCalendar}>Add to my calendar</Button>
+        <Button variant="second" disabled={ideasLoading} onClick={findNewIdeas}>Find new ideas</Button>
+        <p className="text-label font-normal text-ink-muted" aria-live="polite">
+          {count === 0 ? 'Tick 1 to 3 ideas.' : count === 3 ? '3 picked. That is the most for one week.' : `${count} picked.`}
+        </p>
+      </div>
+    </div>
+  )
+}
