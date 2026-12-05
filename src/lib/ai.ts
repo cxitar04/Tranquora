@@ -92,7 +92,7 @@ export async function askCoach(question: string, ctx: CoachContext): Promise<str
   const prompt = `${COACH_RULES}\n\n${contextBlock(ctx)}\n\nThe user asks: ${question.slice(0, 600)}\n\nReply with only your answer.`
   const r = await run((s, signal) => s(prompt, { modelTier: 'quick', cache: false, signal }))
   const text = r?.text?.trim()
-  return text ? text.slice(0, 600) : null
+  return text ? text.replace(/\s*\u2014\s*/g, ', ').slice(0, 600) : null
 }
 
 export async function suggestPost(ctx: CoachContext): Promise<{ hook: string; caption: string } | null> {
@@ -149,7 +149,7 @@ For each idea, write a social post in this tone: ${tone}.
 Each needs: "hook" (1 line, under 90 characters), "caption" (2 to 4 short sentences), "hashtags" (3 to 5 hashtags in one string, each starting with #), "cta" (1 short call to action).
 Follow the health rules: no cures, treatments, guarantees or made-up results.
 Reply with only a JSON array with one object per idea, in the same order: [{"hook": "...", "caption": "...", "hashtags": "...", "cta": "..."}]`
-  const r = await run((s, signal) => s.json<unknown[]>(prompt, { cache: false, signal }), 90000)
+  const r = await run((s, signal) => s.json<unknown[]>(prompt, { modelTier: 'quick', cache: false, signal }), 60000)
   if (!Array.isArray(r) || r.length < items.length) return null
   return r.slice(0, items.length).map(x => {
     const o = (x ?? {}) as Record<string, unknown>

@@ -175,7 +175,7 @@ export function CampaignScreen() {
 
           <div className="xl:hidden"><PlanSize hours={draft.hoursPerWeek} override={draft.postsPerWeek} onReset={() => set('postsPerWeek', null)} /></div>
 
-          <Button type="submit">Save and find ideas</Button>
+          <Button type="submit">Save and see ideas</Button>
         </div>
 
         <div className="hidden xl:block">

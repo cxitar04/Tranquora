@@ -191,3 +191,18 @@ export function blankCampaign(today = todayKey()): Campaign {
     episodes: [],
   }
 }
+
+/** Katrina's first drafts for the sample ideas. Each has one risky phrase on purpose,
+ *  so the safety check has something to catch in the demo. */
+export const SAMPLE_DRAFTS: Record<string, { hook: string; caption: string }> = {
+  'Holiday stress and the body': { hook: 'This 2 minute breath cures anxiety before family dinners.', caption: 'Holiday gatherings can feel like a lot. Before you walk in, breathe in for 4 and out for 6, five times. It takes less than 2 minutes.' },
+  'Why rest feels hard for high achievers': { hook: 'Rest cures anxiety, but most of us never learned how.', caption: 'You finished the work, so why does your body still feel switched on? In this week’s episode I talk about why rest can feel hard, and one small way to start.' },
+  'New year goals without burnout': { hook: 'This goal-setting habit cures anxiety about the new year.', caption: 'Before you set big goals, plan your recovery first. I share how I build rest into my year from day one.' },
+  'Sleep after a stressful day': { hook: 'My wind-down routine cures anxiety at bedtime.', caption: 'Long days can follow you to bed. Here is the short wind-down routine I use when my mind won’t slow down.' },
+  'The 2 minute reset at work': { hook: 'This desk reset cures anxiety in 2 minutes.', caption: 'You don’t need a quiet room to reset. Here is a breath you can do at your desk without anyone noticing.' },
+  'Breath and focus before big moments': { hook: 'This breath cures anxiety before big presentations.', caption: 'Before a high pressure moment, I take 60 seconds for my breath. Here is exactly what I do.' },
+  'Saying no during the holidays': { hook: 'Saying no cures anxiety more than you think.', caption: 'Invitations pile up this time of year. Boundaries give your body room to settle.' },
+  'Cold weather and low energy': { hook: 'This winter walk cures anxiety and low energy.', caption: 'Shorter days can leave you flat. Ten minutes of slow walking and steady breathing can change your afternoon.' },
+  'What recovery actually looks like': { hook: 'Real recovery cures anxiety. Stopping is not the same thing.', caption: 'Time off and true recovery are different. In this episode I explain the difference and how to plan for both.' },
+  'Stress after the holidays': { hook: 'This simple plan cures anxiety about going back to work.', caption: 'The first week back can bring its own pressure. Here is a short plan to make it gentler.' },
+}

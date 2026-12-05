@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { format } from 'date-fns'
 import type { Campaign, Idea, IdeaOrigin, Post } from './types'
-import { blankCampaign, sampleCampaign, sampleIdeas, samplePosts, SAMPLE_CAMPAIGN_ID } from './demo'
+import { blankCampaign, sampleCampaign, sampleIdeas, samplePosts, SAMPLE_CAMPAIGN_ID, SAMPLE_DRAFTS } from './demo'
 import { addDaysKey, fromKey, sortPosts, todayKey, weekdayName } from './dates'
 import { findFlags } from './safety'
 import { canPlace, findSlot, perWeek } from './schedule'
@@ -211,6 +211,7 @@ function useStoreValue() {
     if (location.hash !== `#${r}`) location.hash = r
     setRouteState(r)
     setEditorId(null)
+    setCoachSheetOpen(false)
     window.scrollTo({ top: 0 })
   }, [])
 
@@ -366,8 +367,8 @@ function useStoreValue() {
         platform: platforms[n % platforms.length], date: start, time: '12:00',
         title: idea.title,
         clipName: 'Pick a clip from your latest episode', clipIsSample: false,
-        hook: `${idea.title}: here is what I want you to know.`,
-        caption: `${idea.whyNow} ${idea.angle}`,
+        hook: (c.isSample && SAMPLE_DRAFTS[idea.title]?.hook) || `${idea.title}: here is what I want you to know.`,
+        caption: (c.isSample && SAMPLE_DRAFTS[idea.title]?.caption) || `${idea.whyNow} ${idea.angle}`,
         hashtags: c.isSample ? '#nervoussystem #breathwork #regulatedresilience' : '',
         cta: 'Follow so you catch the next episode.',
         whyMatters: idea.whyNow.split('. ')[0].replace(/\.?$/, '.'),
@@ -379,8 +380,9 @@ function useStoreValue() {
       posts = [...posts, p]
       created.push(p)
     })
-    setAiBusy('calendar')
-    const drafts = await draftPosts(c, chosen.map((i, n) => ({ title: i.title, whyNow: i.whyNow, angle: i.angle, platform: created[n].platform })))
+    // The sample plan keeps Katrina's own first drafts so the demo is the same every time.
+    if (!c.isSample) setAiBusy('calendar')
+    const drafts = c.isSample ? null : await draftPosts(c, chosen.map((i, n) => ({ title: i.title, whyNow: i.whyNow, angle: i.angle, platform: created[n].platform })))
     setAiBusy(null)
     if (drafts) {
       created.forEach((p, n) => {
@@ -482,7 +484,7 @@ function useStoreValue() {
 
   const keepPlan = useCallback(() => setPlan(d => ({ ...d, lighterDecisionAt: todayKey() })), [setPlan])
 
-  const openEditor = useCallback((id: string) => { setJustApprovedId(null); setEditorId(id); setCoachSheetOpen(false) }, [])
+  const openEditor = useCallback((id: string) => { setJustApprovedId(null); setEditorId(id); setCoachSheetOpen(false); setToast(null) }, [])
   const closeEditor = useCallback(() => { setEditorId(null); setJustApprovedId(null) }, [])
 
   return {

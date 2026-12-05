@@ -203,7 +203,7 @@ export function CalendarScreen() {
       {view === 'week' && (
         <>
           <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
-            <div className="mt-6 hidden overflow-x-auto pb-2 md:block">
+            <div className="mt-6 hidden overflow-x-auto pb-2 xl:block">
               <div className="grid min-w-[840px] grid-cols-7 gap-2">
                 {weekDays.map(d => <DayColumn key={d} day={d} posts={byDay.get(d) ?? []} highlightIds={highlightIds} episode={episodeOn.get(d)} />)}
               </div>
@@ -212,8 +212,8 @@ export function CalendarScreen() {
               {dragPost && <div className="w-[150px] rounded-[12px] border-2 border-ink bg-night p-2.5 shadow-xl"><PostCardBody post={dragPost} /></div>}
             </DragOverlay>
           </DndContext>
-          <p className="mt-3 hidden text-label font-normal text-ink-muted md:block">Drag a post by its handle to move it to another day.</p>
-          <div className="mt-6 space-y-4 md:hidden">
+          <p className="mt-3 hidden text-label font-normal text-ink-muted xl:block">Drag a post by its handle to move it to another day.</p>
+          <div className="mt-6 space-y-4 xl:hidden">
             {weekDays.map(d => <ListDay key={d} day={d} posts={byDay.get(d) ?? []} highlightIds={highlightIds} episode={episodeOn.get(d)} />)}
           </div>
         </>

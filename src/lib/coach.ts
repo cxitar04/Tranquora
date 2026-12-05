@@ -59,7 +59,7 @@ export function coachFor(key: CoachKey, opts: { todayCount?: number; flagWord?: 
         now: 'Answer 5 short questions about your show.',
         why: 'A clear goal and honest hours keep your plan small enough to keep.',
         next: "Then pick ideas you'd enjoy talking about.",
-        button: { label: 'Save and find ideas', action: 'save-campaign' },
+        button: { label: 'Save and see ideas', action: 'save-campaign' },
         help: 'For your topic, try: "Short breath practices for busy people who can’t switch off." Plain words work best.' }
     case 'ideas':
       return { key, step: 2,

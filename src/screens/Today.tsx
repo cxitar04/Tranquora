@@ -67,6 +67,7 @@ function TaskCard({ post, label }: { post: Post; label: 'To post' | 'Next up' })
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.32 }} className="mt-4">
             <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Pick a new day</p>
             <p className="mt-1 text-label font-normal text-ink-muted">These days fit your plan: 1 post per platform a day, your weekly limit, and 1 rest day.</p>
+            {days.length === 0 && <p className="mt-2">No open days in the next 2 weeks. Open the calendar to make room.</p>}
             <div className="mt-2 flex flex-wrap gap-2">
               {days.map(d => (
                 <button

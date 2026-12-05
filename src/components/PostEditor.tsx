@@ -229,7 +229,7 @@ export function PostEditor() {
   return (
     <AnimatePresence>
       {post && (
-        <div className="fixed inset-0 z-50 lg:top-[80px]" style={desktop ? { right: `calc(max(40px, (100vw - 1440px) / 2 + 40px) + ${coachCollapsed ? 84 : 400}px)` } : undefined}>
+        <div className="fixed inset-0 z-[57] lg:top-[80px] lg:z-50" style={desktop ? { right: `calc(max(40px, (100vw - 1440px) / 2 + 40px) + ${coachCollapsed ? 84 : 400}px)` } : undefined}>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.32 }} className="absolute inset-0 bg-night/70" onClick={closeEditor} aria-hidden />
           <motion.div
             ref={panel}

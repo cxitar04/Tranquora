@@ -346,7 +346,7 @@ export function CoachMobile() {
       {!coachSheetOpen && (
         <button
           onClick={() => setCoachSheetOpen(true)}
-          className={cn('fixed right-4 z-[55] grid h-16 w-16 place-items-center rounded-pill bg-sunrise text-ink-on-bright text-label font-bold shadow-lg lg:hidden', editorId ? 'bottom-4' : 'bottom-[92px]')}
+          className={cn('fixed right-4 z-[58] grid h-16 w-16 place-items-center rounded-pill bg-sunrise text-ink-on-bright text-label font-bold shadow-lg lg:hidden', editorId ? 'bottom-4' : 'bottom-[92px]')}
           aria-label={hasTip ? 'Coach, new tip' : 'Coach'}
         >
           Coach
