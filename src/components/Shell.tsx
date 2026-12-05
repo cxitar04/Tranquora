@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarDays, Lightbulb, Sun, Target } from 'lucide-react'
 import { useStore, type Route } from '@/lib/store'
 import { cn } from '@/lib/utils'
+import { PlansMenu, SaveNote } from './PlansMenu'
 
 const NAV: { r: Route; label: string; Icon: typeof Sun }[] = [
   { r: 'today', label: 'Today', Icon: Sun },
@@ -13,7 +14,7 @@ const NAV: { r: Route; label: string; Icon: typeof Sun }[] = [
 export function TopBar() {
   const { route, go } = useStore()
   return (
-    <header className="sticky top-0 z-30 border-b border-line/25 bg-night/95 backdrop-blur">
+    <header className="sticky top-0 z-[56] border-b border-line/25 bg-night/95 backdrop-blur">
       <div className="mx-auto flex h-[80px] max-w-[1440px] items-center gap-4 px-4 sm:px-6">
         <a href="#today" onClick={e => { e.preventDefault(); go('today') }} className="flex min-h-[44px] items-center font-display text-[30px] font-semibold leading-none tracking-[0.02em] rounded-input">
           Tranquora
@@ -37,7 +38,10 @@ export function TopBar() {
             ))}
           </ul>
         </nav>
-        <div className="hidden w-[150px] lg:block" aria-hidden />
+        <div className="ml-auto flex items-center gap-3 lg:ml-0">
+          <SaveNote />
+          <PlansMenu />
+        </div>
       </div>
     </header>
   )
@@ -102,18 +106,6 @@ export function ShowLine() {
       <span className="text-ink">{campaign.showName || 'Your show'}</span>
       {campaign.isSample && <span className="rounded-pill border border-line px-2 text-label text-ink">Sample plan</span>}
     </p>
-  )
-}
-
-export function DemoControls() {
-  const { resetSample, startBlank } = useStore()
-  return (
-    <div className="mt-10 flex flex-wrap items-center gap-x-2 border-t border-line/30 pt-4 text-label font-normal text-ink-muted">
-      <span>Demo:</span>
-      <button onClick={resetSample} className="min-h-[44px] rounded-pill px-2 underline underline-offset-4 hover:text-ink">Reset sample plan</button>
-      <span aria-hidden>·</span>
-      <button onClick={startBlank} className="min-h-[44px] rounded-pill px-2 underline underline-offset-4 hover:text-ink">Start with no plan</button>
-    </div>
   )
 }
 

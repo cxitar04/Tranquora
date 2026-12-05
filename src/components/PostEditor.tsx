@@ -24,7 +24,7 @@ function useIsDesktop() {
 const boxBase = 'w-full rounded-input border px-3 py-2.5 text-body whitespace-pre-wrap break-words'
 
 /** Textarea with a backdrop that underlines flagged words. */
-function HighlightField({ id, value, onChange, flags, rows }: { id: string; value: string; onChange: (v: string) => void; flags: Flag[]; rows: number }) {
+function HighlightField({ id, value, onChange, flags, rows, singleLine }: { id: string; value: string; onChange: (v: string) => void; flags: Flag[]; rows: number; singleLine?: boolean }) {
   const back = useRef<HTMLDivElement>(null)
   const parts: ReactNode[] = []
   let at = 0
@@ -41,10 +41,11 @@ function HighlightField({ id, value, onChange, flags, rows }: { id: string; valu
         id={id}
         rows={rows}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange(singleLine ? e.target.value.replace(/\s*\n+\s*/g, ' ') : e.target.value)}
+        onKeyDown={e => { if (singleLine && e.key === 'Enter') e.preventDefault() }}
         onScroll={e => { if (back.current) back.current.scrollTop = e.currentTarget.scrollTop }}
         aria-describedby={flags.length ? 'safety-box' : undefined}
-        className={cn(boxBase, 'relative resize-y border-line bg-transparent text-ink min-h-[44px]')}
+        className={cn(boxBase, 'relative border-line bg-transparent text-ink min-h-[44px]', singleLine ? 'resize-none' : 'resize-y')}
       />
     </div>
   )
@@ -59,7 +60,8 @@ function charNote(platform: Platform, n: number) {
 }
 
 function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
-  const { campaign, updatePost, approvePost, markPosted, justApprovedId } = useStore()
+  const { campaign, updatePost, approvePost, markPosted, justApprovedId, checkMove } = useStore()
+  const [dateNote, setDateNote] = useState<string | null>(null)
   const health = !!campaign?.isHealth
   const [ticked, setTicked] = useState(false)
   const [openedApproved] = useState(post.status === 'approved')
@@ -101,13 +103,21 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
           </div>
           <div>
             <Label htmlFor="e-date">Date</Label>
-            <Input id="e-date" type="date" value={post.date} onChange={e => e.target.value && set({ date: e.target.value })} />
+            <Input id="e-date" type="date" value={post.date} aria-describedby="e-date-note" onChange={e => {
+              const v = e.target.value
+              if (!v || v === post.date) return
+              const why = checkMove(post.id, v)
+              setDateNote(why)
+              if (!why) set({ date: v })
+            }} />
           </div>
           <div>
             <Label htmlFor="e-time">Time</Label>
             <Input id="e-time" type="time" value={post.time} onChange={e => e.target.value && set({ time: e.target.value })} />
           </div>
         </div>
+
+        {dateNote && <p id="e-date-note" role="alert" className="-mt-2 text-label">{dateNote}</p>}
 
         <div>
           <Label htmlFor="e-clip">Clip name</Label>
@@ -117,7 +127,7 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
 
         <div>
           <Label htmlFor="e-hook" hint="1 line that makes people stop scrolling.">Hook</Label>
-          <HighlightField id="e-hook" rows={2} value={post.hook} onChange={v => set({ hook: v })} flags={flags.filter(f => f.field === 'hook')} />
+          <HighlightField id="e-hook" rows={1} singleLine value={post.hook} onChange={v => set({ hook: v })} flags={flags.filter(f => f.field === 'hook')} />
         </div>
 
         <div>

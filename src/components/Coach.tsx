@@ -105,6 +105,32 @@ function StepTracker({ step }: { step: number }) {
   )
 }
 
+function CoachAlerts() {
+  const { notice, dismissNotice, lighterOffer, makeLighter, keepPlan } = useStore()
+  if (!notice && !lighterOffer) return null
+  return (
+    <div className="mt-4 space-y-3" aria-live="polite">
+      {notice && (
+        <div className="rounded-[12px] border border-sunrise/70 p-4">
+          <p>{notice}</p>
+          <Button size="sm" variant="second" className="mt-3" onClick={dismissNotice}>Got it</Button>
+        </div>
+      )}
+      {lighterOffer && (
+        <div className="rounded-[12px] border border-sunrise/70 p-4">
+          <p>
+            You missed {lighterOffer.missed} posts this week. Want a lighter plan? I'd go from {lighterOffer.current} to {lighterOffer.lower} {lighterOffer.lower === 1 ? 'post' : 'posts'} a week.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" variant="second" onClick={makeLighter}>Make it lighter</Button>
+            <Button size="sm" variant="second" onClick={keepPlan}>Keep my plan</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const CHIPS = ["Why this step?", "What's next?", 'Help me write it'] as const
 
 export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; onClose?: () => void }) {
@@ -133,6 +159,8 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
           </button>
         )}
       </div>
+
+      <CoachAlerts />
 
       <StepTracker step={view.step} />
 
@@ -219,11 +247,12 @@ export function CoachAside() {
 
 /** Under 1024px: round sunrise button plus bottom sheet. */
 export function CoachMobile() {
-  const { coachSheetOpen, setCoachSheetOpen, editorId } = useStore()
+  const { coachSheetOpen, setCoachSheetOpen, editorId, notice, lighterOffer } = useStore()
   const { view } = useCoach()
-  const [seen, setSeen] = useState<string>(view.key)
-  useEffect(() => { if (coachSheetOpen) setSeen(view.key) }, [coachSheetOpen, view.key])
-  const hasTip = seen !== view.key
+  const tipKey = `${view.key}|${notice ?? ''}|${lighterOffer ? 'offer' : ''}`
+  const [seen, setSeen] = useState<string>(`${view.key}||`)
+  useEffect(() => { if (coachSheetOpen) setSeen(tipKey) }, [coachSheetOpen, tipKey])
+  const hasTip = seen !== tipKey
 
   return (
     <>

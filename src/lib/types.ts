@@ -30,6 +30,8 @@ export interface Campaign {
   planStart: string
   planEnd: string
   hoursPerWeek: number
+  /** Set when the user chose a lighter plan; otherwise posts per week follow the hours. */
+  postsPerWeek?: number | null
   platforms: Platform[]
   voiceWords: [string, string, string]
   isHealth: boolean

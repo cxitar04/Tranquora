@@ -3,6 +3,7 @@ import { useStore, type FieldTip } from '@/lib/store'
 import { GOALS, PLATFORMS, WEEKDAYS, type Campaign } from '@/lib/types'
 import { addDaysKey } from '@/lib/dates'
 import { healthWordIn } from '@/lib/safety'
+import { postsPerWeekFromHours } from '@/lib/schedule'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { FieldError, Input, Label, Textarea } from '@/components/ui/field'
@@ -26,15 +27,21 @@ function Section({ n, title, tip, children }: { n: number; title: string; tip: E
   )
 }
 
-export const postsPerWeek = (hours: number) => Math.min(7, Math.max(1, Math.round(hours)))
 
-export function PlanSize({ hours }: { hours: number }) {
-  const n = postsPerWeek(hours)
+export function PlanSize({ hours, override, onReset }: { hours: number; override?: number | null; onReset?: () => void }) {
+  const n = override ?? postsPerWeekFromHours(hours)
   return (
     <Card className="border-line" aria-live="polite">
       <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Plan size</p>
       <p className="mt-1 font-display text-heading">{n} {n === 1 ? 'post' : 'posts'} a week</p>
-      <p className="mt-1 text-ink-muted">About {n} {n === 1 ? 'post' : 'posts'} a week fits your {hours} {hours === 1 ? 'hour' : 'hours'}.</p>
+      {override ? (
+        <>
+          <p className="mt-1 text-ink-muted">You chose a lighter plan of {n} {n === 1 ? 'post' : 'posts'} a week.</p>
+          {onReset && <button type="button" onClick={onReset} className="mt-2 min-h-[44px] text-left text-label underline underline-offset-4">Go back to {postsPerWeekFromHours(hours)} a week</button>}
+        </>
+      ) : (
+        <p className="mt-1 text-ink-muted">About {n} {n === 1 ? 'post' : 'posts'} a week fits your {hours} {hours === 1 ? 'hour' : 'hours'}.</p>
+      )}
     </Card>
   )
 }
@@ -166,13 +173,13 @@ export function CampaignScreen() {
             )}
           </Card>
 
-          <div className="xl:hidden"><PlanSize hours={draft.hoursPerWeek} /></div>
+          <div className="xl:hidden"><PlanSize hours={draft.hoursPerWeek} override={draft.postsPerWeek} onReset={() => set('postsPerWeek', null)} /></div>
 
           <Button type="submit">Save and find ideas</Button>
         </div>
 
         <div className="hidden xl:block">
-          <div className="sticky top-[96px]"><PlanSize hours={draft.hoursPerWeek} /></div>
+          <div className="sticky top-[96px]"><PlanSize hours={draft.hoursPerWeek} override={draft.postsPerWeek} onReset={() => set('postsPerWeek', null)} /></div>
         </div>
       </form>
     </div>
