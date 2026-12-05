@@ -78,7 +78,7 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-start justify-between gap-3 border-b border-line/40 p-4">
+      <header className="flex items-start justify-between gap-3 border-b border-line/25 p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2"><Tag>{STATUS_LABEL[post.status]}</Tag>{campaign?.isSample && <Tag>Sample plan</Tag>}</div>
           <h2 id="editor-title" className="mt-2 font-display text-title">{post.title}</h2>
@@ -146,7 +146,7 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
         </p>
 
         {health && (
-          <section id="safety-box" aria-labelledby="safety-title" className="rounded-card border-2 border-line p-4">
+          <section id="safety-box" aria-labelledby="safety-title" className="rounded-card border border-line/40 p-5">
             <h3 id="safety-title" className="flex items-center gap-2 font-display text-heading"><ShieldCheck aria-hidden className="h-5 w-5" />Safety check</h3>
             {flags.length === 0 ? (
               <p className="mt-2">No risky words found in the hook or caption.</p>
@@ -219,15 +219,15 @@ export function PostEditor() {
   return (
     <AnimatePresence>
       {post && (
-        <div className="fixed inset-0 z-50 lg:top-[72px]" style={desktop ? { right: `calc(max(24px, (100vw - 1440px) / 2 + 24px) + ${coachCollapsed ? 68 : 384}px)` } : undefined}>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 bg-night/70" onClick={closeEditor} aria-hidden />
+        <div className="fixed inset-0 z-50 lg:top-[80px]" style={desktop ? { right: `calc(max(40px, (100vw - 1440px) / 2 + 40px) + ${coachCollapsed ? 84 : 400}px)` } : undefined}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.32 }} className="absolute inset-0 bg-night/70" onClick={closeEditor} aria-hidden />
           <motion.div
             ref={panel}
             role="dialog" aria-modal="true" aria-labelledby="editor-title"
             initial={desktop ? { x: '100%' } : { y: '100%' }}
             animate={desktop ? { x: 0 } : { y: 0 }}
             exit={desktop ? { x: '100%' } : { y: '100%' }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: 0.32, ease: 'easeOut' }}
             className={cn(
               'absolute bg-night border-line',
               desktop ? 'inset-y-0 right-0 w-[560px] max-w-full border-x-2' : 'inset-x-0 bottom-0 h-[92vh] rounded-t-card border-t-2',

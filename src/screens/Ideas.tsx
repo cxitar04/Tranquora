@@ -17,15 +17,15 @@ const LABELS = {
 function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
   const { toggleIdea } = useStore()
   return (
-    <Card className={idea.selected ? 'border-2 border-ink p-4 sm:p-6' : 'p-4 sm:p-6'}>
+    <Card className={idea.selected ? 'border border-ink p-6 sm:p-8' : 'p-6 sm:p-8'}>
       <h2 className="font-display text-heading">{idea.title}</h2>
       <dl className="mt-3 space-y-3">
         <div>
-          <dt className="text-label text-ink-muted">Why now</dt>
+          <dt className="text-label uppercase tracking-[0.16em] text-ink-muted">Why now</dt>
           <dd>{idea.whyNow}</dd>
         </div>
         <div>
-          <dt className="text-label text-ink-muted">Your angle</dt>
+          <dt className="text-label uppercase tracking-[0.16em] text-ink-muted">Your angle</dt>
           <dd>{idea.angle}</dd>
         </div>
       </dl>
@@ -81,7 +81,7 @@ export function IdeasScreen() {
           <Button className="mt-4" variant="second" onClick={findNewIdeas}>Find new ideas</Button>
         </Card>
       ) : (
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 space-y-8">
           {ideas.map(i => <IdeaCard key={i.id} idea={i} disabled={!i.selected && count >= 3} />)}
         </div>
       )}

@@ -14,7 +14,7 @@ import { Tag } from '@/components/ui/tag'
 function Section({ n, title, tip, children }: { n: number; title: string; tip: Exclude<FieldTip, null>; children: ReactNode }) {
   const { setFieldTip } = useStore()
   return (
-    <Card onFocusCapture={() => setFieldTip(tip)} onPointerDownCapture={() => setFieldTip(tip)} className="p-4 sm:p-6">
+    <Card onFocusCapture={() => setFieldTip(tip)} onPointerDownCapture={() => setFieldTip(tip)} className="p-6 sm:p-8">
       <fieldset>
         <legend className="flex items-center gap-3">
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded-pill border-2 border-line text-label font-bold">{n}</span>
@@ -32,7 +32,7 @@ export function PlanSize({ hours }: { hours: number }) {
   const n = postsPerWeek(hours)
   return (
     <Card className="border-line" aria-live="polite">
-      <p className="text-label text-ink-muted">Plan size</p>
+      <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Plan size</p>
       <p className="mt-1 font-display text-heading">{n} {n === 1 ? 'post' : 'posts'} a week</p>
       <p className="mt-1 text-ink-muted">About {n} {n === 1 ? 'post' : 'posts'} a week fits your {hours} {hours === 1 ? 'hour' : 'hours'}.</p>
     </Card>
@@ -59,7 +59,7 @@ export function CampaignScreen() {
         <div>
           <h1 className="font-display text-hero">Set up your show</h1>
           <p className="mt-1 text-ink-muted">5 short questions. You can change any answer later.</p>
-          {campaign?.isSample && draft.isSample && <div className="mt-2 flex items-center gap-2 text-label text-ink-muted"><span className="text-ink">{draft.showName}</span><Tag>Sample plan</Tag></div>}
+          {campaign?.isSample && draft.isSample && <div className="mt-2 flex items-center gap-2 text-label uppercase tracking-[0.16em] text-ink-muted"><span className="text-ink">{draft.showName}</span><Tag>Sample plan</Tag></div>}
         </div>
         <Button variant="second" onClick={() => { fillSample(); setManualHealth(false); setEndTouched(false) }}>Fill with Katrina's sample answers</Button>
       </div>
@@ -67,9 +67,9 @@ export function CampaignScreen() {
       <form
         noValidate
         onSubmit={e => { e.preventDefault(); saveCampaign() }}
-        className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_260px]"
+        className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_260px]"
       >
-        <div className="space-y-6">
+        <div className="space-y-8">
           <Section n={1} title="Show" tip="show">
             <div>
               <Label htmlFor="f-show">Show name (required)</Label>
@@ -156,7 +156,7 @@ export function CampaignScreen() {
             </div>
           </Section>
 
-          <Card className="p-4 sm:p-6">
+          <Card className="p-6 sm:p-8">
             <Switch id="f-health" label="Health or wellness show" checked={draft.isHealth} onCheckedChange={v => { setManualHealth(true); set('isHealth', v) }} />
             {draft.isHealth && healthWord && !manualHealth && (
               <p className="mt-1 text-ink-muted">Turned on because your topic mentions "{healthWord}". I'll add a safety check to your posts.</p>

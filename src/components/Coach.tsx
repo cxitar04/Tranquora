@@ -8,7 +8,7 @@ import { Button } from './ui/button'
 import { Tag } from './ui/tag'
 import { cn } from '@/lib/utils'
 
-const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } }
+const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.32 } }
 
 export function useCoach() {
   const s = useStore()
@@ -81,7 +81,7 @@ function StepTracker({ step }: { step: number }) {
           <li
             key={name}
             aria-current={n === step ? 'step' : undefined}
-            className={cn('flex items-center gap-3 rounded-[12px] px-2 py-1 border-2', n === step ? 'border-sunrise' : 'border-transparent')}
+            className={cn('flex items-center gap-3 rounded-[12px] px-3 py-1 border', n === step ? 'border-sunrise' : 'border-transparent')}
           >
             <span
               aria-hidden
@@ -119,7 +119,7 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
   }
 
   return (
-    <section aria-label="Your coach" className="rounded-card border-2 border-sunrise bg-studio p-4">
+    <section aria-label="Your coach" className="rounded-card border border-sunrise bg-studio p-5">
       <div className="flex items-center justify-between gap-2">
         <Tag coach>Your coach</Tag>
         {onCollapse && (
@@ -138,9 +138,9 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={view.key + (tipKey ?? '')} {...fade} aria-live="polite">
-          <div className="mt-3 space-y-2 rounded-[12px] bg-night/60 p-3">
+          <div className="mt-4 space-y-2.5 border-t border-line/25 pt-4">
             <div>
-              <p className="text-label text-ink-muted">Now</p>
+              <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Now</p>
               <p className="font-semibold">{view.now}</p>
               {tipKey && (
                 <p className="mt-2 border-l-2 border-line pl-3 text-[15px] text-ink-muted">
@@ -149,11 +149,11 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
               )}
             </div>
             <div>
-              <p className="text-label text-ink-muted">Why</p>
+              <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Why</p>
               <p>{view.why}</p>
             </div>
             <div>
-              <p className="text-label text-ink-muted">Next</p>
+              <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Next</p>
               <p>{view.next}</p>
             </div>
           </div>
@@ -173,7 +173,7 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
             onClick={() => setAnswer(answer?.chip === c ? null : { chip: c, text: answers[c] })}
             aria-pressed={answer?.chip === c}
             className={cn(
-              'min-h-[44px] rounded-pill border px-3 py-1.5 text-label transition-colors duration-200',
+              'min-h-[44px] rounded-pill border px-3 py-1.5 text-label transition-colors duration-300',
               answer?.chip === c ? 'border-ink bg-ink text-night' : 'border-line text-ink hover:bg-night/40',
             )}
           >
@@ -184,7 +184,7 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
       <AnimatePresence initial={false}>
         {answer && (
           <motion.div {...fade} className="mt-3 rounded-[12px] border border-line p-3" aria-live="polite">
-            <p className="flex items-center gap-1.5 text-label text-ink-muted"><MessageCircle aria-hidden className="h-4 w-4" />{answer.chip}</p>
+            <p className="flex items-center gap-1.5 text-label uppercase tracking-[0.16em] text-ink-muted"><MessageCircle aria-hidden className="h-4 w-4" />{answer.chip}</p>
             <p className="mt-1">{answer.text}</p>
           </motion.div>
         )}
@@ -202,7 +202,7 @@ export function CoachAside() {
     return (
       <button
         onClick={() => setCoachCollapsed(false)}
-        className="sticky top-[88px] z-[55] hidden h-[160px] w-11 shrink-0 flex-col items-center justify-center gap-2 rounded-l-card border-2 border-r-0 border-sunrise bg-studio lg:flex"
+        className="sticky top-[104px] z-[55] hidden h-[160px] w-11 shrink-0 flex-col items-center justify-center gap-2 rounded-l-card border-2 border-r-0 border-sunrise bg-studio lg:flex"
         aria-label="Open the coach"
       >
         <span className="h-2.5 w-2.5 rounded-pill bg-sunrise" aria-hidden />
@@ -211,7 +211,7 @@ export function CoachAside() {
     )
   }
   return (
-    <aside className="sticky top-[88px] z-[55] hidden max-h-[calc(100vh-104px)] w-[360px] shrink-0 overflow-y-auto pb-6 lg:block">
+    <aside className="sticky top-[104px] z-[55] hidden max-h-[calc(100vh-120px)] w-[360px] shrink-0 overflow-y-auto pb-6 lg:block">
       <CoachBody onCollapse={() => setCoachCollapsed(true)} />
     </aside>
   )
@@ -243,7 +243,7 @@ export function CoachMobile() {
             <motion.div {...fade} className="absolute inset-0 bg-night/70" onClick={() => setCoachSheetOpen(false)} aria-hidden />
             <motion.div
               role="dialog" aria-modal="true" aria-label="Your coach"
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.2, ease: 'easeOut' }}
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.32, ease: 'easeOut' }}
               className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-card bg-night p-2 pb-[max(8px,env(safe-area-inset-bottom))]"
             >
               <CoachBody onClose={() => setCoachSheetOpen(false)} />

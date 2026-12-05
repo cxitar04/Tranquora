@@ -26,10 +26,10 @@ function TaskCard({ post, label }: { post: Post; label: 'To post' | 'Next up' })
   const preview = `${post.hook} ${post.caption}`
 
   return (
-    <Card className="p-4 sm:p-6">
+    <Card className="p-6 sm:p-8">
       <div className="flex flex-wrap items-center gap-2">
         <Tag>{label}</Tag>
-        {label === 'Next up' && <span className="text-label text-ink-muted">{shortDate(post.date)}</span>}
+        {label === 'Next up' && <span className="text-label uppercase tracking-[0.16em] text-ink-muted">{shortDate(post.date)}</span>}
         {post.status === 'draft' && <Tag>Draft</Tag>}
       </div>
       <h2 className="mt-3 font-display text-title">{post.title}</h2>
@@ -37,15 +37,15 @@ function TaskCard({ post, label }: { post: Post; label: 'To post' | 'Next up' })
 
       <dl className="mt-4 space-y-3">
         <div>
-          <dt className="text-label text-ink-muted">Clip</dt>
+          <dt className="text-label uppercase tracking-[0.16em] text-ink-muted">Clip</dt>
           <dd className="flex flex-wrap items-center gap-2 font-semibold">{post.clipName}{post.clipIsSample && <Tag>Sample clip</Tag>}</dd>
         </div>
         <div>
-          <dt className="text-label text-ink-muted">Caption</dt>
+          <dt className="text-label uppercase tracking-[0.16em] text-ink-muted">Caption</dt>
           <dd className="line-clamp-3">{preview}</dd>
         </div>
         <div>
-          <dt className="text-label text-ink-muted">Why this matters</dt>
+          <dt className="text-label uppercase tracking-[0.16em] text-ink-muted">Why this matters</dt>
           <dd>{post.whyMatters}</dd>
         </div>
       </dl>
@@ -64,8 +64,8 @@ function TaskCard({ post, label }: { post: Post; label: 'To post' | 'Next up' })
 
       <AnimatePresence initial={false}>
         {moving && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-4">
-            <p className="text-label text-ink-muted">Pick a new day</p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.32 }} className="mt-4">
+            <p className="text-label uppercase tracking-[0.16em] text-ink-muted">Pick a new day</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {days.map(d => (
                 <button
@@ -94,7 +94,7 @@ export function TodayScreen() {
       <h1 className="mt-1 font-display text-hero">What to do today</h1>
       <div className="mt-2"><ShowLine /></div>
 
-      <div className="mt-6 space-y-6">
+      <div className="mt-6 space-y-8">
         {!t.hasPlan && (
           <Card className="p-6 sm:p-10">
             <h2 className="font-display text-title">Let's plan your first week</h2>

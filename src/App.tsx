@@ -14,11 +14,11 @@ export default function App() {
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-ink focus:px-4 focus:py-2 focus:text-night">Skip to main content</a>
       <TopBar />
-      <div className="mx-auto flex max-w-[1440px] gap-6 px-4 pt-6 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] gap-10 px-5 pt-10 sm:px-10">
         <main id="main" className="min-w-0 flex-1 pb-[140px] lg:pb-10">
           {saveError && <p role="alert" className="mb-4 rounded-card border border-line bg-studio p-4">{saveError}</p>}
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={route} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <motion.div key={route} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.32 }}>
               {route === 'today' && <TodayScreen />}
               {route === 'campaign' && <CampaignScreen />}
               {route === 'ideas' && <IdeasScreen />}

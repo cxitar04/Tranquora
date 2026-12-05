@@ -21,10 +21,10 @@ function PostCardBody({ post, handle }: { post: Post; handle?: ReactNode }) {
         <span className="text-label">{timeLabel(post.time)}</span>
         {handle}
       </div>
-      <div className="mt-1"><Tag className="px-2">{post.platform}</Tag></div>
+      <div className="mt-1"><Tag className="px-2 normal-case tracking-normal text-[13px]">{post.platform}</Tag></div>
       <p className="mt-1.5 font-semibold leading-snug">{post.title}</p>
       <p className="mt-1 text-label font-normal text-ink-muted">{post.clipName}</p>
-      <div className="mt-2"><Tag>{STATUS_LABEL[post.status]}</Tag></div>
+      <div className="mt-2"><Tag className="px-2 normal-case tracking-normal text-[13px]">{STATUS_LABEL[post.status]}</Tag></div>
     </>
   )
 }
@@ -36,8 +36,8 @@ function DraggablePost({ post, highlight }: { post: Post; highlight: boolean }) 
     <div
       ref={setNodeRef}
       className={cn(
-        'relative rounded-[12px] border bg-night p-2.5 transition-[outline-color] duration-200',
-        highlight ? 'border-sunrise outline outline-2 outline-sunrise' : 'border-line/60',
+        'relative rounded-[12px] border bg-night p-2.5 transition-[outline-color] duration-300',
+        highlight ? 'border-sunrise outline outline-2 outline-sunrise' : 'border-line/35',
         isDragging && 'opacity-40',
       )}
     >
@@ -72,13 +72,13 @@ function DayColumn({ day, posts, highlightIds, episode }: { day: string; posts: 
       ref={setNodeRef}
       aria-label={`${format(d, 'EEEE, MMMM d')}${isToday ? ', today' : ''}`}
       className={cn(
-        'flex min-h-[320px] flex-col rounded-card bg-studio p-2 transition-colors duration-200',
-        isToday ? 'border-2 border-sunrise' : 'border border-line/40',
+        'flex min-h-[320px] flex-col rounded-card bg-studio p-2.5 transition-colors duration-300',
+        isToday ? 'border-2 border-sunrise' : 'border border-line/25',
         isOver && 'bg-[#22397f]',
       )}
     >
       <header className="px-1 pb-2">
-        <p className="text-label text-ink-muted">{format(d, 'EEE')}</p>
+        <p className="text-label uppercase tracking-[0.16em] text-ink-muted">{format(d, 'EEE')}</p>
         <p className="flex items-center gap-2">
           <span className={cn('font-display text-heading', isToday && 'grid h-8 min-w-8 place-items-center rounded-pill bg-sunrise px-1.5 text-ink-on-bright')}>{format(d, 'd')}</span>
           {isToday && <span className="text-label">Today</span>}
@@ -102,7 +102,7 @@ function ListDay({ day, posts, highlightIds, episode }: { day: string; posts: Po
   const { openEditor } = useStore()
   const isToday = day === todayKey()
   return (
-    <section aria-label={format(fromKey(day), 'EEEE, MMMM d')} className={cn('rounded-card bg-studio p-4', isToday ? 'border-2 border-sunrise' : 'border border-line/40')}>
+    <section aria-label={format(fromKey(day), 'EEEE, MMMM d')} className={cn('rounded-card bg-studio p-4', isToday ? 'border-2 border-sunrise' : 'border border-line/25')}>
       <header className="flex flex-wrap items-center gap-2">
         <h2 className="font-display text-heading">{format(fromKey(day), 'EEEE, MMMM d')}</h2>
         {isToday && <span className="rounded-pill bg-sunrise px-2.5 py-0.5 text-label text-ink-on-bright">Today</span>}
@@ -111,7 +111,7 @@ function ListDay({ day, posts, highlightIds, episode }: { day: string; posts: Po
       <ul className="mt-3 space-y-2">
         {posts.map(p => (
           <li key={p.id}>
-            <button onClick={() => openEditor(p.id)} className={cn('block w-full rounded-[12px] border bg-night p-3 text-left min-h-[44px]', highlightIds.includes(p.id) ? 'border-sunrise outline outline-2 outline-sunrise' : 'border-line/60')}>
+            <button onClick={() => openEditor(p.id)} className={cn('block w-full rounded-[12px] border bg-night p-3 text-left min-h-[44px]', highlightIds.includes(p.id) ? 'border-sunrise outline outline-2 outline-sunrise' : 'border-line/35')}>
               <PostCardBody post={p} />
             </button>
           </li>
@@ -182,7 +182,7 @@ export function CalendarScreen() {
           <div role="radiogroup" aria-label="Calendar view" className="flex rounded-pill border-2 border-line p-1">
             {(['week', 'month'] as const).map(v => (
               <button key={v} role="radio" aria-checked={view === v} onClick={() => setView(v)}
-                className={cn('min-h-[40px] rounded-pill px-4 font-semibold transition-colors duration-200', view === v ? 'bg-ink text-night' : 'text-ink')}>
+                className={cn('min-h-[40px] rounded-pill px-4 font-semibold transition-colors duration-300', view === v ? 'bg-ink text-night' : 'text-ink')}>
                 {v === 'week' ? 'Week' : 'Month'}
               </button>
             ))}
@@ -224,7 +224,7 @@ export function CalendarScreen() {
           <div className="mt-6 hidden md:block">
             <div className="grid grid-cols-7 border-l border-t border-line" role="grid" aria-label={format(month, 'MMMM yyyy')}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-                <div key={d} role="columnheader" className="border-b border-r border-line px-2 py-1.5 text-label text-ink-muted">{d}</div>
+                <div key={d} role="columnheader" className="border-b border-r border-line px-2 py-1.5 text-label uppercase tracking-[0.16em] text-ink-muted">{d}</div>
               ))}
               {monthDays.map(d => {
                 const inMonth = isSameMonth(fromKey(d), month)
@@ -240,7 +240,7 @@ export function CalendarScreen() {
                     <ul className="mt-1 space-y-1">
                       {list.slice(0, 3).map(p => (
                         <li key={p.id}>
-                          <button onClick={() => openEditor(p.id)} className="block w-full truncate rounded-[6px] border border-line/50 bg-studio px-1.5 py-0.5 text-left text-[13px] leading-5" title={`${p.title} (${STATUS_LABEL[p.status]})`}>
+                          <button onClick={() => openEditor(p.id)} className="block w-full truncate rounded-[6px] border border-line/30 bg-studio px-1.5 py-0.5 text-left text-[13px] leading-5" title={`${p.title} (${STATUS_LABEL[p.status]})`}>
                             {p.title}<span className="sr-only">, {STATUS_LABEL[p.status]}</span>
                           </button>
                         </li>

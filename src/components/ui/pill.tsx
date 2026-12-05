@@ -10,9 +10,9 @@ export function Pill({ selected, onClick, children, large, role = 'checkbox' }: 
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-2 rounded-pill border-2 min-h-[44px] font-semibold transition-colors duration-200',
+        'inline-flex items-center gap-2 rounded-pill border min-h-[44px] font-semibold transition-colors duration-300',
         large ? 'px-5 py-3 text-body' : 'px-4 py-2 text-[15px]',
-        selected ? 'bg-ink text-night border-ink' : 'border-line text-ink hover:bg-night/40',
+        selected ? 'bg-ink text-night border-ink' : 'border-line/60 text-ink hover:bg-night/40',
       )}
     >
       {selected && <span aria-hidden className="h-2 w-2 rounded-pill bg-night" />}
