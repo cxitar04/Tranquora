@@ -38,8 +38,6 @@ function limited(ip) {
   return false
 }
 
-const digest = v => createHash('sha256').update(String(v)).digest()
-
 export async function POST(request) {
   const key = process.env.OPENAI_API_KEY
   if (!key) {
@@ -67,7 +65,7 @@ export async function POST(request) {
   const context = String(body?.context ?? '').replace(/[<>]/g, '').slice(0, MAX_CONTEXT)
 
   const session = {
-    model: process.env.OPENAI_LIVE_MODEL || 'gpt-live-1',
+    model: process.env.OPENAI_LIVE_MODEL || 'gpt-live-1.1',
     instructions: `${INSTRUCTIONS}\n\n<data>\n${context}\n</data>`,
   }
   // Only if OpenAI asks for a backend model: set TRANQUORA_BACKEND_MODEL (see VOICE-SETUP.md).
@@ -96,12 +94,20 @@ export async function POST(request) {
   const text = await upstream.text()
   if (!upstream.ok) {
     let detail = ''
-    try { detail = String(JSON.parse(text)?.error?.message ?? '').slice(0, 240) } catch { /* not JSON */ }
+    try {
+      const body = JSON.parse(text)
+      const providerError = body?.error
+      detail = [
+        typeof providerError === 'string' ? providerError : providerError?.message,
+        providerError?.code,
+        body?.message,
+      ].filter(Boolean).join(' ').slice(0, 240)
+    } catch { /* not JSON */ }
     console.error('GPT-Live session failed', upstream.status, text.slice(0, 500))
     const error = upstream.status === 401 || upstream.status === 403
       ? 'OpenAI did not accept the API key, or the key does not have GPT-Live access.'
       : 'OpenAI could not start the voice session.'
-    return json(502, { error, detail })
+    return json(502, { error, detail: detail || `OpenAI returned status ${upstream.status}.` })
   }
 
   let result

@@ -51,7 +51,7 @@ Tap the orb again to stop. The orb breathes slowly when idle, ripples softly whi
 
 Two settings you probably won't need. Add them in Vercel only if the note above points to them:
 
-- `OPENAI_LIVE_MODEL`: the voice model name. It defaults to `gpt-live-1`.
+- `OPENAI_LIVE_MODEL`: the voice model name. It defaults to `gpt-live-1.1`.
 - `TRANQUORA_BACKEND_MODEL`: only if OpenAI says a backend model is required.
 
 ## Good to know
