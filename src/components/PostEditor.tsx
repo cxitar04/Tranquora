@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ShieldCheck, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, ShieldCheck, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { EDUCATION_LINE, PLATFORMS, STATUS_LABEL, type Platform, type Post } from '@/lib/types'
 import { applyFix, findFlags, PLATFORM_LIMITS, type Flag } from '@/lib/safety'
@@ -10,6 +10,7 @@ import { Input, Label } from './ui/field'
 import { Switch } from './ui/switch'
 import { Tag } from './ui/tag'
 import { cn } from '@/lib/utils'
+import { ConfirmDialog } from './PlansMenu'
 
 function useIsDesktop() {
   const q = '(min-width: 1024px)'
@@ -59,8 +60,33 @@ function charNote(platform: Platform, n: number) {
   return { text: `${n.toLocaleString()} of ${limit.toLocaleString()} characters for ${platform}.`, warn: false }
 }
 
+/** Only http(s) links open, so a pasted script link can't run. */
+function safeLink(raw?: string): string | null {
+  const v = (raw ?? '').trim()
+  if (!v) return null
+  try {
+    const u = new URL(/^[a-z]+:/i.test(v) ? v : `https://${v}`)
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') ? u.href : null
+  } catch { return null }
+}
+
 function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
-  const { campaign, updatePost, approvePost, markPosted, justApprovedId, checkMove } = useStore()
+  const { campaign, updatePost, approvePost, markPosted, deletePost, justApprovedId, checkMove } = useStore()
+  const [askDelete, setAskDelete] = useState(false)
+  const [copied, setCopied] = useState<null | 'ok' | 'fail'>(null)
+  const copyTimer = useRef<number>()
+  const copyText = async () => {
+    let ok = false
+    try { await navigator.clipboard.writeText(full); ok = true } catch {
+      try {
+        const t = document.createElement('textarea'); t.value = full; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'
+        document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove()
+      } catch { ok = false }
+    }
+    setCopied(ok ? 'ok' : 'fail')
+    window.clearTimeout(copyTimer.current)
+    copyTimer.current = window.setTimeout(() => setCopied(null), 3000)
+  }
   const [dateNote, setDateNote] = useState<string | null>(null)
   const health = !!campaign?.isHealth
   const [ticked, setTicked] = useState(false)
@@ -75,6 +101,7 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
   const set = (patch: Partial<Post>) => updatePost(post.id, patch)
   const full = [post.hook, post.caption, post.addEducationLine && health ? EDUCATION_LINE : '', post.cta, post.hashtags].filter(Boolean).join('\n\n')
   const count = charNote(post.platform, full.length)
+  const clipHref = safeLink(post.clipUrl)
   const canApprove = ticked && flags.length === 0
   const platforms = Array.from(new Set([...(campaign?.platforms ?? []), post.platform, ...PLATFORMS]))
 
@@ -126,6 +153,18 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
         </div>
 
         <div>
+          <Label htmlFor="e-clip-url" hint="Optional. Paste a Riverside, Google Drive or Dropbox link to your recorded clip.">Clip link</Label>
+          <Input id="e-clip-url" type="url" inputMode="url" placeholder="https://" value={post.clipUrl ?? ''} onChange={e => set({ clipUrl: e.target.value })} aria-describedby="e-clip-url-note" />
+          {clipHref ? (
+            <a href={clipHref} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-[44px] items-center gap-2 font-semibold underline underline-offset-4">
+              Open clip<ExternalLink aria-hidden className="h-4 w-4" /><span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (post.clipUrl ?? '').trim() ? (
+            <p id="e-clip-url-note" className="mt-2 text-label font-normal text-ink-muted">That doesn't look like a web link. It should start with https://</p>
+          ) : null}
+        </div>
+
+        <div>
           <Label htmlFor="e-hook" hint="1 line that makes people stop scrolling.">Hook</Label>
           <HighlightField id="e-hook" rows={1} singleLine value={post.hook} onChange={v => set({ hook: v })} flags={flags.filter(f => f.field === 'hook')} />
         </div>
@@ -154,6 +193,15 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
         <p aria-live="polite" className={cn('text-label', count.warn ? 'text-ink' : 'font-normal text-ink-muted')}>
           {count.warn && <span className="font-bold">Heads up: </span>}{count.text}
         </p>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="second" onClick={copyText}>
+            {copied === 'ok' ? <Check aria-hidden className="h-4 w-4" /> : <Copy aria-hidden className="h-4 w-4" />}Copy caption
+          </Button>
+          <p aria-live="polite" className="text-label font-normal text-ink-muted">
+            {copied === 'ok' ? 'Copied. Paste it into ' + post.platform + '.' : copied === 'fail' ? "That didn't copy. Select the text and copy it yourself." : 'Copies the hook, caption, call to action and hashtags.'}
+          </p>
+        </div>
 
         {health && (
           <section id="safety-box" aria-labelledby="safety-title" className="rounded-card border border-line/40 p-5">
@@ -205,6 +253,18 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
             <p className="font-semibold">Posted. Nice work.</p>
           )}
         </section>
+
+        <div className="border-t border-line/25 pt-4">
+          <Button variant="quiet" onClick={() => setAskDelete(true)}>Delete post</Button>
+        </div>
+        <ConfirmDialog
+          open={askDelete}
+          title="Delete this post?"
+          body="It comes off your calendar. You can undo this right after."
+          confirm="Delete post"
+          onCancel={() => setAskDelete(false)}
+          onConfirm={() => { setAskDelete(false); deletePost(post.id) }}
+        />
       </div>
     </div>
   )
@@ -221,7 +281,7 @@ export function PostEditor() {
     if (!post) return
     lastFocus.current = document.activeElement as HTMLElement
     const t = window.setTimeout(() => panel.current?.querySelector<HTMLElement>('button, input, select, textarea')?.focus(), 50)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeEditor()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role=alertdialog]') && closeEditor()
     addEventListener('keydown', onKey)
     return () => { window.clearTimeout(t); removeEventListener('keydown', onKey); lastFocus.current?.focus?.() }
   }, [!!post, closeEditor]) // eslint-disable-line react-hooks/exhaustive-deps

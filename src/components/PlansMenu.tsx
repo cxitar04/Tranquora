@@ -114,6 +114,7 @@ export function PlansMenu() {
             <div className="mt-4 flex flex-col items-start gap-1 border-t border-line/25 pt-3">
               <Button variant="quiet" onClick={() => act(s.newPlan)}>Start a new plan</Button>
               <Button variant="quiet" onClick={() => setConfirm({ kind: 'reset' })}>Start over with the sample plan</Button>
+              <Button variant="quiet" onClick={() => act(() => s.setWelcomeOpen(true))}>How Tranquora works</Button>
             </div>
           </motion.div>
         )}

@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        night: 'var(--night)',
+        night: 'rgb(15 30 77 / <alpha-value>)',
         studio: 'var(--studio)',
         line: 'var(--line)',
         ink: 'var(--ink)',

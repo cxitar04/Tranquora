@@ -12,6 +12,8 @@ export interface Saver {
   write(plan: PlanData): Promise<void>
   remove(id: string): Promise<void>
   setActive(id: string): Promise<void>
+  welcomeSeen: boolean
+  setWelcomeSeen(): Promise<void>
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
@@ -31,10 +33,11 @@ export async function openSaver(): Promise<Saver | null> {
     if (!snap) return null
     const plans: Record<string, PlanData> = {}
     let activeId: string | null = null
+    let welcomeSeen = false
     for (const d of snap.docs) {
       if (!d.exists) continue
       const body = d.data() as Record<string, unknown>
-      if (d.id === 'meta') activeId = (body.activeId as string) ?? null
+      if (d.id === 'meta') { activeId = (body.activeId as string) ?? null; welcomeSeen = body.welcomeSeen === true }
       else if (d.id.startsWith('plan-') && typeof body.json === 'string') {
         try { const p = JSON.parse(body.json) as PlanData; plans[p.id] = p } catch { /* skip a damaged plan */ }
       }
@@ -46,12 +49,16 @@ export async function openSaver(): Promise<Saver | null> {
       chains.set(key, next)
       return next
     }
+    const meta = { activeId, welcomeSeen }
+    const writeMeta = () => queue('meta', () => coll.doc('meta').set({ ...meta }))
     return {
       plans,
       activeId,
+      welcomeSeen,
+      setWelcomeSeen: () => { meta.welcomeSeen = true; return writeMeta() },
       write: plan => queue(`plan-${plan.id}`, () => coll.doc(`plan-${plan.id}`).set({ json: JSON.stringify(plan), updatedAt: plan.updatedAt })),
       remove: pid => queue(`plan-${pid}`, () => coll.doc(`plan-${pid}`).delete()),
-      setActive: aid => queue('meta', () => coll.doc('meta').set({ activeId: aid })),
+      setActive: aid => { meta.activeId = aid; return writeMeta() },
     }
   } catch {
     return null

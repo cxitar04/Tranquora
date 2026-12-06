@@ -63,6 +63,8 @@ export interface Post {
   time: string // HH:mm, local
   title: string
   clipName: string
+  /** Optional link to the recorded clip (Riverside, Google Drive, Dropbox...). */
+  clipUrl?: string
   clipIsSample: boolean
   hook: string
   caption: string

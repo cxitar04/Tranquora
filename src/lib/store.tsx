@@ -122,6 +122,7 @@ function useStoreValue() {
   const [coachCollapsed, setCoachCollapsed] = useState(false)
   const [coachSheetOpen, setCoachSheetOpen] = useState(false)
   const toastTimer = useRef<number>()
+  const [welcomeOpen, setWelcomeOpen] = useState(false)
 
   const plan = plans[activeId] ?? plans[SAMPLE_PLAN_ID] ?? Object.values(plans)[0]
 
@@ -141,7 +142,7 @@ function useStoreValue() {
     let alive = true
     openSaver().then(s => {
       if (!alive) return
-      if (!s) { setSaveState('memory'); return }
+      if (!s) { setSaveState('memory'); setWelcomeOpen(true); return }
       saver.current = s
       const loaded = { ...s.plans }
       const seeded = !loaded[SAMPLE_PLAN_ID]
@@ -154,6 +155,7 @@ function useStoreValue() {
       setActiveId(act)
       setDraft(loaded[act].campaign ?? loaded[act].draft ?? blankCampaign())
       setSaveState('saved')
+      if (!s.welcomeSeen) setWelcomeOpen(true)
     })
     return () => { alive = false }
   }, [])
@@ -261,13 +263,20 @@ function useStoreValue() {
     go('today')
   }, [go, showToast])
 
+  /** Close the welcome card for good. */
+  const closeWelcome = useCallback(() => {
+    setWelcomeOpen(false)
+    saver.current?.setWelcomeSeen().catch(() => {})
+  }, [])
+
   const resetSample = useCallback(() => {
+    closeWelcome()
     const p = freshSamplePlan()
     setPlans(all => ({ ...all, [SAMPLE_PLAN_ID]: p }))
     setActiveId(SAMPLE_PLAN_ID); setDraft(p.campaign!); setDraftErrors({}); setEditorId(null)
     showToast('The sample plan is fresh again.')
     go('today')
-  }, [go, showToast])
+  }, [go, showToast, closeWelcome])
 
   const fillSample = useCallback(() => {
     setDraft(d => ({ ...sampleCampaign(), id: d.id, isSample: d.id === SAMPLE_CAMPAIGN_ID }))
@@ -433,6 +442,17 @@ function useStoreValue() {
     })
   }, [plan, checkMove, showToast, setPlan])
 
+  const deletePost = useCallback((id: string) => {
+    const before = plan?.posts.find(p => p.id === id)
+    if (!before) return
+    setEditorId(null); setJustApprovedId(null)
+    setPlan(d => ({ ...d, posts: d.posts.filter(p => p.id !== id) }))
+    showToast('Post deleted.', () => {
+      setPlan(d => (d.posts.some(p => p.id === id) ? d : { ...d, posts: [...d.posts, before].sort(sortPosts) }))
+      setToast(null)
+    })
+  }, [plan, showToast, setPlan])
+
   const approvePost = useCallback((id: string) => {
     const p = plan?.posts.find(x => x.id === id)
     if (!p) return false
@@ -499,7 +519,8 @@ function useStoreValue() {
     fieldTip, setFieldTip,
     ideasLoading, toggleIdea, findNewIdeas, addToCalendar, getFreshIdeas, aiBusy,
     draft, setDraft, draftErrors, setDraftErrors, saveCampaign, fillSample,
-    updatePost, movePost, checkMove, approvePost, markPosted,
+    updatePost, movePost, checkMove, approvePost, markPosted, deletePost,
+    welcomeOpen, setWelcomeOpen, closeWelcome,
     coachCollapsed, setCoachCollapsed, coachSheetOpen, setCoachSheetOpen,
   }
 }
