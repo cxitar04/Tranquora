@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronsRight, MessageCircle, Send, X } from 'lucide-react'
+import { Check, ChevronsRight, MessageCircle, Send, Square, Volume2, X } from 'lucide-react'
+import { speak, stopSpeaking, useSpeaking, voiceSupported } from '@/lib/voice'
 import { useStore, useTodayInfo } from '@/lib/store'
 import { coachFor, FIELD_TIPS, STEPS, type CoachAction, type CoachView } from '@/lib/coach'
 import { applyFix, findFlags } from '@/lib/safety'
@@ -149,6 +150,14 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
   const answerRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (answer || pending) answerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [answer, pending])
   useEffect(() => { callId.current++; setAnswer(null); setPending(null) }, [view.key])
+  const speaking = useSpeaking()
+  const canSpeak = voiceSupported()
+  // Stop reading when the tip changes or the coach closes.
+  useEffect(() => { if (speaking === 'tip' || speaking === 'answer') stopSpeaking() }, [view.key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stopSpeaking(), [])
+  useEffect(() => { if (speaking === 'answer') stopSpeaking() }, [answer]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tipText = `${view.now} ${tipKey ? FIELD_TIPS[tipKey] : ''} Why: ${view.why} Next: ${view.next}`
+  const toggle = (id: 'tip' | 'answer', text: string) => (speaking === id ? stopSpeaking() : speak(id, text))
 
   const scripted: Record<(typeof CHIPS)[number], string> = {
     'Why this step?': view.why,
@@ -195,6 +204,14 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
     <section aria-label="Your coach" className="rounded-card border border-sunrise bg-studio p-5">
       <div className="flex items-center justify-between gap-2">
         <Tag coach>Your coach</Tag>
+        {canSpeak && (
+          <button onClick={() => toggle('tip', tipText)} aria-pressed={speaking === 'tip'}
+            className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-pill border border-line/60 px-3 text-label hover:bg-night/40">
+            {speaking === 'tip' ? <Square aria-hidden className="h-3.5 w-3.5" /> : <Volume2 aria-hidden className="h-4 w-4" />}
+            {speaking === 'tip' ? 'Stop' : 'Listen'}
+            <span className="sr-only"> {speaking === 'tip' ? 'reading the tip' : 'to this tip'}</span>
+          </button>
+        )}
         {onCollapse && (
           <button onClick={onCollapse} className="grid h-11 w-11 place-items-center rounded-pill text-ink-muted hover:text-ink" aria-label="Hide the coach">
             <ChevronsRight className="h-5 w-5" />
@@ -268,6 +285,14 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
             <motion.div {...fade} className="mt-3 rounded-[12px] border border-line/40 p-3">
               <p className="flex items-center gap-1.5 text-label text-ink-muted"><MessageCircle aria-hidden className="h-4 w-4 shrink-0" /><span className="truncate">{answer.label}</span></p>
               <p className="mt-1">{answer.text}</p>
+              {canSpeak && (
+                <button onClick={() => toggle('answer', [answer.text, answer.suggestion?.hook, answer.suggestion?.caption].filter(Boolean).join(' '))}
+                  aria-pressed={speaking === 'answer'}
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-pill px-1 text-label text-ink-muted underline underline-offset-4 hover:text-ink">
+                  {speaking === 'answer' ? <Square aria-hidden className="h-3.5 w-3.5" /> : <Volume2 aria-hidden className="h-4 w-4" />}
+                  {speaking === 'answer' ? 'Stop' : 'Listen to this answer'}
+                </button>
+              )}
               {answer.suggestion && editorPost && (
                 <div className="mt-3 space-y-2">
                   <div>
