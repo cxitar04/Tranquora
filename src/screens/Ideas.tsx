@@ -1,4 +1,5 @@
-import { ExternalLink, Info } from 'lucide-react'
+import { useState } from 'react'
+import { ExternalLink, Info, Search } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import type { Idea } from '@/lib/types'
 import { monthDay } from '@/lib/dates'
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tag } from '@/components/ui/tag'
+import { Input, Label } from '@/components/ui/field'
 import { Loading, ShowLine } from '@/components/Shell'
 
 const LABELS = {
@@ -48,10 +50,13 @@ function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
 }
 
 export function IdeasScreen() {
-  const { ideas, ideaOrigin, ideasLoading, findNewIdeas, addToCalendar, getFreshIdeas, aiBusy, campaign, go } = useStore()
+  const { ideas, ideaOrigin, ideaTopic, ideasTopicBusy, ideasLoading, findNewIdeas, addToCalendar, getFreshIdeas, aiBusy, campaign, go } = useStore()
+  const [topic, setTopic] = useState('')
   const busy = ideasLoading || !!aiBusy
   const count = ideas.filter(i => i.selected).length
-  const meta = LABELS[ideaOrigin]
+  const meta = ideaOrigin === 'claude' && ideaTopic
+    ? { label: `Ideas about "${ideaTopic}"`, note: "Claude can't see what's trending online, so these have no sources. Check any facts before you post." }
+    : LABELS[ideaOrigin]
 
   if (!campaign) {
     return (
@@ -70,13 +75,21 @@ export function IdeasScreen() {
       <h1 className="font-display text-hero">{ideas.length || 5} ideas for this week</h1>
       <div className="mt-2"><ShowLine /></div>
 
+      <form className="mt-6 rounded-card border border-line/40 p-5" onSubmit={e => { e.preventDefault(); if (topic.trim() && !busy) getFreshIdeas(topic) }}>
+        <Label htmlFor="idea-topic" hint="Type a topic, like box breathing or holiday stress. Claude suggests 5 post ideas about it.">Ideas about a topic</Label>
+        <div className="mt-1 flex flex-wrap gap-3">
+          <Input id="idea-topic" className="min-w-0 flex-1 basis-[220px]" maxLength={80} value={topic} onChange={e => setTopic(e.target.value)} placeholder="box breathing" />
+          <Button type="submit" variant="second" disabled={!topic.trim() || busy}><Search aria-hidden className="h-4 w-4" />{aiBusy === 'ideas' && ideasTopicBusy ? 'Thinking...' : 'Get ideas'}</Button>
+        </div>
+      </form>
+
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Tag>{meta.label}</Tag>
         <p className="flex items-start gap-2 text-label font-normal text-ink-muted"><Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />{meta.note}</p>
       </div>
 
       {aiBusy === 'ideas' ? (
-        <Loading text="Thinking... Claude is finding fresh ideas for your show." />
+        <Loading text={ideasTopicBusy ? `Thinking... Claude is finding ideas about "${ideasTopicBusy}".` : 'Thinking... Claude is finding fresh ideas for your show.'} />
       ) : ideasLoading ? (
         <Loading text="Finding ideas for your show..." />
       ) : ideas.length === 0 ? (
@@ -92,7 +105,7 @@ export function IdeasScreen() {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button disabled={count < 1 || count > 3 || busy} onClick={addToCalendar}>{aiBusy === 'calendar' ? 'Thinking...' : 'Add to my calendar'}</Button>
-        <Button variant="second" disabled={busy} onClick={getFreshIdeas}>{aiBusy === 'ideas' ? 'Thinking...' : 'Get fresh ideas'}</Button>
+        <Button variant="second" disabled={busy} onClick={() => getFreshIdeas()}>{aiBusy === 'ideas' ? 'Thinking...' : 'Get fresh ideas'}</Button>
         <Button variant="second" disabled={busy} onClick={findNewIdeas}>Find new ideas</Button>
         <p className="text-label font-normal text-ink-muted" aria-live="polite">
           {aiBusy === 'calendar' ? 'Thinking... Claude is drafting your posts.' : count === 0 ? 'Tick 1 to 3 ideas.' : count === 3 ? '3 picked. That is the most for one week.' : `${count} picked.`}

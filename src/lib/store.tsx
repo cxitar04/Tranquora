@@ -23,6 +23,8 @@ export interface PlanData {
   ideas: Idea[]
   ideaSet: 0 | 1
   ideaOrigin: IdeaOrigin
+  /** The topic typed in the Ideas topic box, when Claude's ideas came from it. */
+  ideaTopic?: string | null
   missed: MissedEntry[]
   notice: string | null
   lighterDecisionAt: string | null
@@ -117,6 +119,7 @@ function useStoreValue() {
   const [fieldTip, setFieldTip] = useState<FieldTip>(null)
   const [ideasLoading, setIdeasLoading] = useState(false)
   const [aiBusy, setAiBusy] = useState<null | 'ideas' | 'calendar'>(null)
+  const [ideasTopicBusy, setIdeasTopicBusy] = useState<string | null>(null)
   const [draft, setDraft] = useState<Campaign>(() => sampleCampaign())
   const [draftErrors, setDraftErrors] = useState<{ showName?: string; topic?: string }>({})
   const [coachCollapsed, setCoachCollapsed] = useState(false)
@@ -339,22 +342,23 @@ function useStoreValue() {
     window.setTimeout(() => {
       setPlan(d => {
         const next = (d.ideaSet === 0 ? 1 : 0) as 0 | 1
-        return { ...d, ideaSet: next, ideaOrigin: 'sample', ideas: sampleIdeas(next, d.campaign?.id) }
+        return { ...d, ideaSet: next, ideaOrigin: 'sample', ideaTopic: null, ideas: sampleIdeas(next, d.campaign?.id) }
       })
       setIdeasLoading(false)
     }, 1300)
   }, [setPlan])
 
-  const getFreshIdeas = useCallback(async () => {
+  const getFreshIdeas = useCallback(async (topic?: string) => {
     const c = plan?.campaign
     if (!c || aiBusy) return
-    setAiBusy('ideas')
-    const got = await freshIdeas(c, todayKey())
+    const t = (topic ?? '').trim() || null
+    setAiBusy('ideas'); setIdeasTopicBusy(t)
+    const got = await freshIdeas(c, todayKey(), t ?? undefined)
     setAiBusy(null)
     if (!got) { showToast("I couldn't reach Claude just now, so your ideas are still here."); return }
     setPlan(d => ({
       ...d,
-      ideaOrigin: 'claude',
+      ideaOrigin: 'claude', ideaTopic: t,
       ideas: got.map(i => ({ id: `idea-${uid()}`, campaignId: c.id, ...i, sourceName: null, sourceUrl: null, publishedAt: null, origin: 'claude', selected: false })),
     }))
   }, [plan, aiBusy, setPlan, showToast])
@@ -509,7 +513,7 @@ function useStoreValue() {
 
   return {
     plans, activeId, plan, saveState,
-    campaign: plan?.campaign ?? null, posts: plan?.posts ?? [], ideas: plan?.ideas ?? [], ideaOrigin: plan?.ideaOrigin ?? 'sample',
+    campaign: plan?.campaign ?? null, posts: plan?.posts ?? [], ideas: plan?.ideas ?? [], ideaOrigin: plan?.ideaOrigin ?? 'sample', ideaTopic: plan?.ideaTopic ?? null, ideasTopicBusy,
     notice: plan?.notice ?? null, dismissNotice, lighterOffer, makeLighter, keepPlan,
     openPlan, duplicatePlan, copySample, deletePlan, newPlan, resetSample,
     route, go,
