@@ -2,27 +2,27 @@
 
 ## Product intent & audience
 
-- App includes a voice coach feature accessed via an orb UI component that gates sessions behind an access code (server-side validated).
-- Audience expectation: low-friction entry — returning users should not re-enter the access code.
+- Voice coach app: an interactive orb starts voice sessions; no gating or sign-in — tapping the orb connects immediately.
+- User prioritizes frictionless entry over protection of the OpenAI credit; accepts that anyone who finds the site can start sessions.
 
 ## Brand personality & voice
 
-- Assistant explains fixes in plain, non-technical terms ("why it kept asking", "what I changed"), friendly and reassuring with a follow-up offer.
+- Assistant explanations in plain, non-technical terms; friendly and reassuring, with follow-up offer.
 
 ## Visual design & UX direction
 
-- Voice coach entry point is an interactive orb component that prompts for an access code when needed.
-- Preferred pattern: persist credentials/gating values so the prompt appears at most once per device; prompt again only if the code is rejected by the server (then clear stored value).
-- When persistence is fully blocked (preview panes, Incognito), the form shows a plain-language hint explaining it can't remember the code and suggests opening in a normal browser tab, instead of failing silently.
+- Orb is the sole entry point: tap → listening, no forms or prompts before session start.
+- Avoid gate-style UI (code forms, credentials) anywhere in the flow.
 
 ## Decisions, constraints & rationale
 
-- Access code persistence now uses four layers: in-memory (per visit), sessionStorage, localStorage, and a mirrored cookie. Rationale: embedded/preview browsers and privacy settings can block or wipe some storage types; any surviving layer lets the orb skip the prompt.
-- Server responses during session start are guarded so a bad/error reply cannot crash session startup.
-- Rejected codes still clear stored values and re-prompt once (intentional behavior retained).
-- Recurring gotcha: code changes only reach the live site after rebuild/redeploy — a "still broken" report may just mean the user tested before redeploy.
+- Access code feature fully removed (orb, voice connection code, server-side check, setup guide). Rationale: user explicitly requested removal; not needed as a security feature.
+- Server now requires only `OPENAI_API_KEY` (no `TRANQUORA_ACCESS_CODE`).
+- Cost protection relies on OpenAI account monthly spend limit plus existing basic rate limit (partial brake only). ~$0.25 per 5-minute chat noted as rough cost reference.
+- Server responses during session start are guarded so a bad/error reply cannot crash startup.
+- Recurring gotcha: code changes reach the live site only after rebuild/redeploy — a "still broken" report may mean the user tested before redeploy.
 
 ## Open questions & assumptions
 
-- Unconfirmed whether all embedded browsers honor cookies; if the prompt reappears in a normal Chrome tab after redeploy, next diagnostic step is asking whether the user is in a regular tab or preview window.
-- Assume preview panes/Incognito will always prompt (accepted limitation, mitigated by the in-form hint).
+- Unconfirmed whether the user has actually set a monthly spend limit in their OpenAI account; if abuse/cost concerns arise, that's the suggested mitigation.
+- Earlier multi-layer persistence work (storage, cookies, hints) is now moot for the code; no related open items remain.
