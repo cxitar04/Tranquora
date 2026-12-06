@@ -3,6 +3,7 @@ import { useStore } from './lib/store'
 import { BottomNav, Loading, ToastBar, TopBar } from './components/Shell'
 import { CoachAside, CoachMobile } from './components/Coach'
 import { PostEditor } from './components/PostEditor'
+import { CoachOrb } from './components/CoachOrb'
 import { TodayScreen } from './screens/Today'
 import { CampaignScreen } from './screens/Campaign'
 import { IdeasScreen } from './screens/Ideas'
@@ -31,6 +32,7 @@ export default function App() {
       </div>
       <BottomNav />
       <CoachMobile />
+      <CoachOrb />
       <PostEditor />
       <ToastBar />
     </div>
