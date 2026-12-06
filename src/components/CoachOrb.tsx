@@ -4,57 +4,7 @@ import { buildCoachContext, startVoice, type VoiceError, type VoiceSession, type
 import { Button } from './ui/button'
 import { cn } from '@/lib/utils'
 
-const CODE_KEY = 'tranquora-coach-code'
-const COOKIE_KEY = 'tranquora_coach_code'
 const MAX_SECONDS = 300
-
-// Some embedded browsers and privacy settings block saved data, which made the
-// orb ask for the code on every visit. Keep it in memory for the visit and mirror
-// it in session storage, local storage and a cookie so at least one store survives.
-let remembered = ''
-
-const readCode = () => {
-  if (remembered) return remembered
-  for (const store of [localStorage, sessionStorage]) {
-    try {
-      const v = store.getItem(CODE_KEY)
-      if (v) { remembered = v; return v }
-    } catch { /* storage unavailable */ }
-  }
-  try {
-    const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE_KEY}=([^;]*)`))
-    if (m?.[1]) { remembered = decodeURIComponent(m[1]); return remembered }
-  } catch { /* cookies unavailable */ }
-  return ''
-}
-
-const saveCode = (c: string) => {
-  remembered = c
-  for (const store of [localStorage, sessionStorage]) {
-    try { store.setItem(CODE_KEY, c) } catch { /* storage unavailable */ }
-  }
-  try { document.cookie = `${COOKIE_KEY}=${encodeURIComponent(c)};max-age=31536000;path=/;samesite=strict;secure` } catch { /* cookies unavailable */ }
-}
-
-const forgetCode = () => {
-  remembered = ''
-  for (const store of [localStorage, sessionStorage]) {
-    try { store.removeItem(CODE_KEY) } catch { /* storage unavailable */ }
-  }
-  try { document.cookie = `${COOKIE_KEY}=;max-age=0;path=/` } catch { /* cookies unavailable */ }
-}
-
-// True when this page refuses to keep anything, so the helper text can explain
-// why the code cannot be remembered here.
-const storageBlocked = () => {
-  if (remembered) return false
-  try {
-    localStorage.setItem(CODE_KEY, '~t')
-    const ok = localStorage.getItem(CODE_KEY) === '~t'
-    localStorage.removeItem(CODE_KEY)
-    return !ok
-  } catch { return true }
-}
 
 const STATUS: Record<VoiceState, string> = {
   idle: 'Tap to talk',
@@ -103,8 +53,6 @@ export function CoachOrb() {
   const today = useTodayInfo()
   const [state, setState] = useState<VoiceState>('idle')
   const [message, setMessage] = useState<string | null>(null)
-  const [askCode, setAskCode] = useState(false)
-  const [codeDraft, setCodeDraft] = useState('')
   const [intro, setIntro] = useState(true)
   const orbRef = useRef<HTMLButtonElement>(null)
   const session = useRef<VoiceSession | null>(null)
@@ -117,38 +65,23 @@ export function CoachOrb() {
     orbRef.current?.style.setProperty('--tq-level', Math.max(mic * 0.6, remote).toFixed(3))
   }, [])
 
-  const begin = useCallback(async (code: string) => {
+  const begin = useCallback(async () => {
     setMessage(null)
-    setAskCode(false)
     const { campaign, posts, today: t } = latest.current
     const context = buildCoachContext({ campaign, posts, today: t.today, todays: t.todays, nextUp: t.nextUp, caughtUp: t.caughtUp })
     session.current = await startVoice({
       context,
-      accessCode: code,
       maxSeconds: MAX_SECONDS,
       onState: s => { setState(s); if (s === 'idle' || s === 'error') session.current = null },
       onLevel,
-      onProblem: (e: VoiceError) => {
-        if (e.kind === 'access') { forgetCode(); setCodeDraft(''); setAskCode(true) }
-        setMessage(e.message)
-      },
+      onProblem: (e: VoiceError) => setMessage(e.message),
     })
   }, [onLevel])
 
   const onTap = () => {
     if (state === 'connecting' || state === 'listening' || state === 'speaking') { session.current?.stop(); return }
     if (state === 'ending') return
-    const code = readCode()
-    if (!code) { setMessage(null); setAskCode(true); return }
-    begin(code)
-  }
-
-  const submitCode = (e: React.FormEvent) => {
-    e.preventDefault()
-    const c = codeDraft.trim()
-    if (!c) return
-    saveCode(c)
-    begin(c)
+    begin()
   }
 
   // The name shows for a few seconds so you can see what the orb is, then steps aside.
@@ -171,38 +104,13 @@ export function CoachOrb() {
     <div className={cn('fixed right-4 z-[58] lg:bottom-6 lg:left-3 lg:right-auto', store.editorId ? 'bottom-[92px]' : 'bottom-[172px]')}>
       <style>{CSS}</style>
 
-      {(askCode || message) && (
+      {message && (
         <div
-          role={askCode ? 'dialog' : 'alert'}
-          aria-label={askCode ? 'Access code' : undefined}
+          role="alert"
           className="mb-4 ml-auto w-[288px] max-w-[calc(100vw-32px)] rounded-card border border-line/50 bg-studio p-4 shadow-lg lg:ml-0"
         >
-          {message && <p className="text-body">{message}</p>}
-          {askCode ? (
-            <form onSubmit={submitCode} className={message ? 'mt-3' : ''}>
-              <label htmlFor="tq-code" className="text-label text-ink-muted">Access code for Tranquora Coach</label>
-              <input
-                id="tq-code"
-                type="password"
-                autoComplete="off"
-                autoFocus
-                value={codeDraft}
-                onChange={e => setCodeDraft(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-input border border-line bg-night px-3 text-body text-ink"
-              />
-              <p className="mt-1.5 text-label font-normal text-ink-muted">
-                {storageBlocked()
-                  ? "This window blocks saved data (common in preview panes), so the code can't be kept here. Open the site in a normal Chrome tab and it will be remembered."
-                  : 'You set this code when voice was set up. It stays on this device.'}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <Button type="submit" size="sm" disabled={!codeDraft.trim()}>Save and start</Button>
-                <Button type="button" size="sm" variant="second" onClick={() => { setAskCode(false); setMessage(null) }}>Cancel</Button>
-              </div>
-            </form>
-          ) : (
-            <Button type="button" size="sm" variant="second" className="mt-3" onClick={() => setMessage(null)}>Close</Button>
-          )}
+          <p className="text-body">{message}</p>
+          <Button type="button" size="sm" variant="second" className="mt-3" onClick={() => setMessage(null)}>Close</Button>
         </div>
       )}
 

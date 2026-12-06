@@ -1,8 +1,7 @@
 /* Tranquora Coach: the small server piece.
-   It holds your OpenAI key, checks your access code, and starts a GPT-Live voice session.
+   It holds your OpenAI key and starts a GPT-Live voice session.
    The browser never sees the key. Runs as a Vercel function at /api/session.
    Docs: https://developers.openai.com/api/docs/guides/voice-webrtc */
-import { createHash, timingSafeEqual } from 'node:crypto'
 
 const OPENAI_URL = 'https://api.openai.com/v1/live/sessions'
 const MAX_BODY = 70_000 // characters
@@ -40,13 +39,11 @@ function limited(ip) {
 }
 
 const digest = v => createHash('sha256').update(String(v)).digest()
-const sameSecret = (a, b) => timingSafeEqual(digest(a), digest(b))
 
 export async function POST(request) {
   const key = process.env.OPENAI_API_KEY
-  const code = process.env.TRANQUORA_ACCESS_CODE
-  if (!key || !code) {
-    return json(503, { error: "Voice isn't set up on this site yet. The site owner needs to add OPENAI_API_KEY and TRANQUORA_ACCESS_CODE." })
+  if (!key) {
+    return json(503, { error: "Voice isn't set up on this site yet. The site owner needs to add OPENAI_API_KEY." })
   }
 
   // Only accept requests that come from this site.
@@ -56,8 +53,6 @@ export async function POST(request) {
 
   const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
   if (limited(ip)) return json(429, { error: 'Too many starts in a short time.' })
-
-  if (!sameSecret(request.headers.get('x-access-code') ?? '', code)) return json(401, { error: 'Wrong access code.' })
 
   let body
   try {

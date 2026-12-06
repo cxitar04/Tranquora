@@ -8,7 +8,7 @@ import { addDaysKey, longDate, shortDate, sortPosts, timeLabel } from './dates'
 
 export type VoiceState = 'idle' | 'connecting' | 'listening' | 'speaking' | 'ending' | 'error'
 
-export type ProblemKind = 'access' | 'setup' | 'mic' | 'secure' | 'network' | 'busy' | 'other'
+export type ProblemKind = 'setup' | 'mic' | 'secure' | 'network' | 'busy' | 'other'
 
 export class VoiceError extends Error {
   kind: ProblemKind
@@ -76,7 +76,6 @@ export function buildCoachContext(s: PlanSnapshot): string {
 
 export interface StartOptions {
   context: string
-  accessCode: string
   maxSeconds?: number
   onState: (s: VoiceState) => void
   onLevel: (mic: number, remote: number) => void
@@ -106,7 +105,6 @@ async function problemFrom(res: Response): Promise<VoiceError> {
     const body = (await res.json()) as { error?: string; detail?: string }
     msg = [body.error, body.detail].filter(Boolean).join(' ')
   } catch { /* no readable message */ }
-  if (res.status === 401) return new VoiceError('access', "That access code didn't match. Try it again.")
   if (res.status === 503) return new VoiceError('setup', msg || "Voice isn't set up on this site yet.")
   if (res.status === 429) return new VoiceError('busy', 'That was a lot of starts in a short time. Wait a few minutes and try again.')
   return new VoiceError('other', msg || 'The voice session could not start. Try again in a moment.')
@@ -260,7 +258,7 @@ export async function startVoice(o: StartOptions): Promise<VoiceSession> {
     try {
       res = await fetch('/api/session', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-access-code': o.accessCode },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sdp, context: o.context }),
       })
     } catch {
