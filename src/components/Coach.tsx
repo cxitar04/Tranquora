@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronsRight, MessageCircle, Send, Square, Volume2, X } from 'lucide-react'
-import { speak, stopSpeaking, useSpeaking, voiceSupported } from '@/lib/voice'
+import { Check, ChevronsRight, MessageCircle, Mic, Send, Square, Volume2, X } from 'lucide-react'
+import { canListen, prepareListening, speak, startListening, stopSpeaking, useSpeaking, voiceSupported } from '@/lib/voice'
 import { useStore, useTodayInfo } from '@/lib/store'
 import { coachFor, FIELD_TIPS, STEPS, type CoachAction, type CoachView } from '@/lib/coach'
 import { applyFix, findFlags } from '@/lib/safety'
@@ -159,6 +159,20 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
   const tipText = `${view.now} ${tipKey ? FIELD_TIPS[tipKey] : ''} Why: ${view.why} Next: ${view.next}`
   const toggle = (id: 'tip' | 'answer', text: string) => (speaking === id ? stopSpeaking() : speak(id, text))
 
+  // Ask by voice: the mic types the question, sends it, and the answer is read aloud.
+  const [micReady, setMicReady] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [micNote, setMicNote] = useState<string | null>(null)
+  const stopMic = useRef<(() => void) | null>(null)
+  const speakNext = useRef(false)
+  useEffect(() => { prepareListening().then(() => setMicReady(canListen())) }, [])
+  useEffect(() => () => stopMic.current?.(), [])
+  useEffect(() => {
+    if (!speakNext.current || !answer || pending) return
+    speakNext.current = false
+    if (canSpeak) speak('answer', [answer.text, answer.suggestion?.hook, answer.suggestion?.caption].filter(Boolean).join(' '))
+  }, [answer, pending]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const scripted: Record<(typeof CHIPS)[number], string> = {
     'Why this step?': view.why,
     "What's next?": view.next,
@@ -190,6 +204,25 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
       : c === "What's next?" ? 'What should I do next?'
       : 'Help me write the words for this step.'
     ask(c, q, scripted[c], c === 'Help me write it')
+  }
+
+  const onMic = () => {
+    if (listening) { stopMic.current?.(); return }
+    if (pending) return
+    stopSpeaking(); setMicNote(null); setQuestion('')
+    setListening(true)
+    stopMic.current = startListening({
+      onText: t => setQuestion(t),
+      onDone: t => {
+        setListening(false); stopMic.current = null
+        const q = t.trim()
+        if (!q) { setMicNote("I didn't hear anything. Tap the microphone and try again."); return }
+        setQuestion('')
+        speakNext.current = true
+        ask(q, q, `${view.now} ${view.next}`)
+      },
+      onError: msg => { setListening(false); stopMic.current = null; setMicNote(msg); setMicReady(canListen()) },
+    })
   }
 
   const onAsk = (e: React.FormEvent) => {
@@ -325,6 +358,13 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
             placeholder="How long should my clip be?"
             className="min-h-[44px] w-full rounded-input border border-line bg-night px-3 text-body text-ink placeholder:text-ink-muted/70"
           />
+          {micReady && (
+            <button type="button" onClick={onMic} disabled={!!pending && !listening} aria-pressed={listening}
+              aria-label={listening ? 'Stop listening and send' : 'Ask out loud'}
+              className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-pill border disabled:opacity-50', listening ? 'border-sunrise bg-sunrise text-ink-on-bright' : 'border-line text-ink')}>
+              {listening ? <Square aria-hidden className="h-4 w-4" /> : <Mic aria-hidden className="h-4 w-4" />}
+            </button>
+          )}
           <button type="submit" disabled={!!pending || !question.trim()} aria-label="Ask"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-pill border border-line text-ink disabled:opacity-50">
             <Send aria-hidden className="h-4 w-4" />
@@ -332,7 +372,10 @@ export function CoachBody({ onCollapse, onClose }: { onCollapse?: () => void; on
         </div>
       </form>
 
-      <p className="mt-3 text-label font-normal text-ink-muted">I help you plan. I don't give health or medical advice.</p>
+      <p className="mt-2 text-label font-normal text-ink-muted" aria-live="polite">
+        {listening ? "Listening... Ask your question. I'll send it when you stop talking." : micNote}
+      </p>
+      <p className="mt-2 text-label font-normal text-ink-muted">I help you plan. I don't give health or medical advice.</p>
     </section>
   )
 }
