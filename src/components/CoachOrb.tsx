@@ -5,11 +5,38 @@ import { Button } from './ui/button'
 import { cn } from '@/lib/utils'
 
 const CODE_KEY = 'tranquora-coach-code'
+const COOKIE_KEY = 'tranquora_coach_code'
 const MAX_SECONDS = 300
 
-const readCode = () => { try { return localStorage.getItem(CODE_KEY) ?? '' } catch { return '' } }
-const saveCode = (c: string) => { try { localStorage.setItem(CODE_KEY, c) } catch { /* storage unavailable */ } }
-const forgetCode = () => { try { localStorage.removeItem(CODE_KEY) } catch { /* storage unavailable */ } }
+// Some embedded browsers and privacy settings block local storage, which made the
+// orb ask for the code on every visit. Keep it in memory for the visit and mirror
+// it in a cookie so at least one store survives.
+let remembered = ''
+
+const readCode = () => {
+  if (remembered) return remembered
+  try {
+    const v = localStorage.getItem(CODE_KEY)
+    if (v) { remembered = v; return v }
+  } catch { /* storage unavailable */ }
+  try {
+    const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE_KEY}=([^;]*)`))
+    if (m?.[1]) { remembered = decodeURIComponent(m[1]); return remembered }
+  } catch { /* cookies unavailable */ }
+  return ''
+}
+
+const saveCode = (c: string) => {
+  remembered = c
+  try { localStorage.setItem(CODE_KEY, c) } catch { /* storage unavailable */ }
+  try { document.cookie = `${COOKIE_KEY}=${encodeURIComponent(c)};max-age=31536000;path=/;samesite=strict;secure` } catch { /* cookies unavailable */ }
+}
+
+const forgetCode = () => {
+  remembered = ''
+  try { localStorage.removeItem(CODE_KEY) } catch { /* storage unavailable */ }
+  try { document.cookie = `${COOKIE_KEY}=;max-age=0;path=/` } catch { /* cookies unavailable */ }
+}
 
 const STATUS: Record<VoiceState, string> = {
   idle: 'Tap to talk',
