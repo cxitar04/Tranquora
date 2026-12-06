@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
@@ -6,7 +6,7 @@ import {
 import { addMonths, differenceInCalendarDays, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight, GripVertical } from 'lucide-react'
 import { useStore } from '@/lib/store'
-import { STATUS_LABEL, type Post } from '@/lib/types'
+import { PLATFORMS, STATUS_LABEL, type Platform, type Post } from '@/lib/types'
 import { addDaysKey, fromKey, timeLabel, toKey, todayKey } from '@/lib/dates'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -14,14 +14,14 @@ import { Tag } from '@/components/ui/tag'
 import { ShowLine } from '@/components/Shell'
 import { cn } from '@/lib/utils'
 
-function PostCardBody({ post, handle }: { post: Post; handle?: ReactNode }) {
+function PostCardBody({ post, handle, hidePlatform }: { post: Post; handle?: ReactNode; hidePlatform?: boolean }) {
   return (
     <>
       <div className="flex items-center justify-between gap-1">
         <span className="text-label">{timeLabel(post.time)}</span>
         {handle}
       </div>
-      <div className="mt-1"><Tag className="px-2 normal-case tracking-normal text-[13px]">{post.platform}</Tag></div>
+      {!hidePlatform && <div className="mt-1"><Tag className="px-2 normal-case tracking-normal text-[13px]">{post.platform}</Tag></div>}
       <p className="mt-1.5 font-semibold leading-snug">{post.title}</p>
       <p className="mt-1 text-label font-normal text-ink-muted">{post.clipName}</p>
       <div className="mt-2"><Tag className="px-2 normal-case tracking-normal text-[13px]">{STATUS_LABEL[post.status]}</Tag></div>
@@ -43,11 +43,12 @@ function DraggablePost({ post, highlight }: { post: Post; highlight: boolean }) 
     >
       <PostCardBody
         post={post}
+        hidePlatform
         handle={
           <button
             {...listeners}
             {...attributes}
-            aria-label={`Move ${post.title} to another day. Press space, then arrow keys.`}
+            aria-label={`Move ${post.title} to another day or platform. Press space, then arrow keys.`}
             className="relative z-10 -my-1 -mr-1 grid h-8 w-8 cursor-grab touch-none place-items-center rounded-[6px] text-ink-muted hover:text-ink active:cursor-grabbing"
           >
             <GripVertical className="h-4 w-4" />
@@ -63,43 +64,47 @@ function DraggablePost({ post, highlight }: { post: Post; highlight: boolean }) 
   )
 }
 
-function DayColumn({ day, posts, highlightIds, episode }: { day: string; posts: Post[]; highlightIds: string[]; episode?: string }) {
-  const { setNodeRef, isOver } = useDroppable({ id: day })
+function DayHeader({ day, episode }: { day: string; episode?: string }) {
   const isToday = day === todayKey()
   const d = fromKey(day)
   return (
-    <section
+    <div role="columnheader" className="px-1 pb-1">
+      <p className="text-label uppercase tracking-[0.16em] text-ink-muted">{format(d, 'EEE')}</p>
+      <p className="flex items-center gap-2">
+        <span className={cn('font-display text-heading', isToday && 'grid h-8 min-w-8 place-items-center rounded-pill bg-sunrise px-1.5 text-ink-on-bright')}>{format(d, 'd')}</span>
+        {isToday && <span className="text-label">Today</span>}
+      </p>
+      {episode && (
+        <p className="mt-1 text-label font-normal leading-tight">
+          <span className="block font-semibold">Episode day</span>
+          <span className="text-ink-muted">{episode}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+function LaneCell({ day, platform, posts, highlightIds }: { day: string; platform: Platform; posts: Post[]; highlightIds: string[] }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `${day}|${platform}` })
+  const isToday = day === todayKey()
+  return (
+    <div
       ref={setNodeRef}
-      aria-label={`${format(d, 'EEEE, MMMM d')}${isToday ? ', today' : ''}`}
+      role="gridcell"
+      aria-label={`${platform}, ${format(fromKey(day), 'EEEE, MMMM d')}`}
       className={cn(
-        'flex min-h-[320px] flex-col rounded-card bg-studio p-2.5 transition-colors duration-300',
-        isToday ? 'border-2 border-sunrise' : 'border border-line/25',
+        'flex min-h-[96px] flex-col gap-2 rounded-[12px] bg-studio p-1.5 transition-colors duration-300',
+        isToday ? 'border border-sunrise/70' : 'border border-line/20',
         isOver && 'bg-[#22397f]',
       )}
     >
-      <header className="px-1 pb-2">
-        <p className="text-label uppercase tracking-[0.16em] text-ink-muted">{format(d, 'EEE')}</p>
-        <p className="flex items-center gap-2">
-          <span className={cn('font-display text-heading', isToday && 'grid h-8 min-w-8 place-items-center rounded-pill bg-sunrise px-1.5 text-ink-on-bright')}>{format(d, 'd')}</span>
-          {isToday && <span className="text-label">Today</span>}
-        </p>
-        {episode && (
-          <p className="mt-1.5 text-label font-normal leading-tight">
-            <span className="block font-semibold">Episode day</span>
-            <span className="text-ink-muted">{episode}</span>
-          </p>
-        )}
-      </header>
-      <div className="flex flex-1 flex-col gap-2">
-        {posts.map(p => <DraggablePost key={p.id} post={p} highlight={highlightIds.includes(p.id)} />)}
-        {posts.length === 0 && <p className="px-1 text-label font-normal text-ink-muted">Nothing planned.</p>}
-      </div>
-    </section>
+      {posts.map(p => <DraggablePost key={p.id} post={p} highlight={highlightIds.includes(p.id)} />)}
+    </div>
   )
 }
 
 function ListDay({ day, posts, highlightIds, episode }: { day: string; posts: Post[]; highlightIds: string[]; episode?: string }) {
-  const { openEditor } = useStore()
+  const { openEditor, movePost } = useStore()
   const isToday = day === todayKey()
   return (
     <section aria-label={format(fromKey(day), 'EEEE, MMMM d')} className={cn('rounded-card bg-studio p-4', isToday ? 'border-2 border-sunrise' : 'border border-line/25')}>
@@ -114,6 +119,13 @@ function ListDay({ day, posts, highlightIds, episode }: { day: string; posts: Po
             <button onClick={() => openEditor(p.id)} className={cn('block w-full rounded-[12px] border bg-night p-3 text-left min-h-[44px]', highlightIds.includes(p.id) ? 'border-sunrise outline outline-2 outline-sunrise' : 'border-line/35')}>
               <PostCardBody post={p} />
             </button>
+            <div className="mt-1.5 flex items-center gap-2 px-1">
+              <label htmlFor={`plat-${p.id}`} className="text-label font-normal text-ink-muted">Platform</label>
+              <select id={`plat-${p.id}`} value={p.platform} onChange={e => movePost(p.id, p.date, e.target.value as Platform)}
+                className="min-h-[44px] rounded-input border border-line bg-night px-3 text-[15px] text-ink">
+                {PLATFORMS.map(pl => <option key={pl} value={pl}>{pl}</option>)}
+              </select>
+            </div>
           </li>
         ))}
         {posts.length === 0 && <li className="text-label font-normal text-ink-muted">Nothing planned.</li>}
@@ -133,6 +145,14 @@ export function CalendarScreen() {
   })
   const [month, setMonth] = useState(() => startOfMonth(fromKey(calendarFocus ?? today)))
   const [dragId, setDragId] = useState<string | null>(null)
+  const [allPlatforms, setAllPlatforms] = useState(false)
+  const myPlatforms = useMemo(() => {
+    const set = new Set<Platform>(campaign?.platforms ?? [])
+    posts.forEach(p => set.add(p.platform))
+    const list = PLATFORMS.filter(p => set.has(p))
+    return list.length ? list : (['Instagram'] as Platform[])
+  }, [campaign, posts])
+  const lanes = allPlatforms ? PLATFORMS : myPlatforms
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -167,7 +187,9 @@ export function CalendarScreen() {
   const onDragStart = (ev: DragStartEvent) => setDragId(String(ev.active.id))
   const onDragEnd = (ev: DragEndEvent) => {
     setDragId(null)
-    if (ev.over) movePost(String(ev.active.id), String(ev.over.id))
+    if (!ev.over) return
+    const [date, platform] = String(ev.over.id).split('|')
+    movePost(String(ev.active.id), date, platform as Platform)
   }
   const dragPost = dragId ? posts.find(p => p.id === dragId) : null
 
@@ -204,15 +226,32 @@ export function CalendarScreen() {
         <>
           <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
             <div className="mt-6 hidden overflow-x-auto pb-2 xl:block">
-              <div className="grid min-w-[840px] grid-cols-7 gap-2">
-                {weekDays.map(d => <DayColumn key={d} day={d} posts={byDay.get(d) ?? []} highlightIds={highlightIds} episode={episodeOn.get(d)} />)}
+              <div role="grid" aria-label="Your week by platform" className="grid min-w-[840px] grid-cols-7 gap-1.5">
+                {weekDays.map(d => <DayHeader key={d} day={d} episode={episodeOn.get(d)} />)}
+                {lanes.map(pl => (
+                  <Fragment key={pl}>
+                    <div role="rowheader" className="col-span-7 mt-2 flex items-center gap-2 px-1">
+                      <span className="text-label uppercase tracking-[0.16em]">{pl}</span>
+                      <span aria-hidden className="h-px flex-1 bg-line/25" />
+                    </div>
+                    {weekDays.map(d => (
+                      <LaneCell key={d} day={d} platform={pl} highlightIds={highlightIds}
+                        posts={(byDay.get(d) ?? []).filter(p => p.platform === pl)} />
+                    ))}
+                  </Fragment>
+                ))}
               </div>
             </div>
             <DragOverlay dropAnimation={{ duration: 200 }}>
               {dragPost && <div className="w-[150px] rounded-[12px] border-2 border-ink bg-night p-2.5 shadow-xl"><PostCardBody post={dragPost} /></div>}
             </DragOverlay>
           </DndContext>
-          <p className="mt-3 hidden text-label font-normal text-ink-muted xl:block">Drag a post by its handle to move it to another day.</p>
+          <div className="mt-3 hidden flex-wrap items-center gap-3 xl:flex">
+            <p className="text-label font-normal text-ink-muted">Drag a post by its handle to move it to another day, or to another platform's row.</p>
+            {myPlatforms.length < PLATFORMS.length && (
+              <Button variant="quiet" size="sm" onClick={() => setAllPlatforms(a => !a)}>{allPlatforms ? 'Show only my platforms' : 'Show all platforms'}</Button>
+            )}
+          </div>
           <div className="mt-6 space-y-4 xl:hidden">
             {weekDays.map(d => <ListDay key={d} day={d} posts={byDay.get(d) ?? []} highlightIds={highlightIds} episode={episodeOn.get(d)} />)}
           </div>

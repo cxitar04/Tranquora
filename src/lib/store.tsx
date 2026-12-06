@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { format } from 'date-fns'
-import type { Campaign, Idea, IdeaOrigin, Moment, Post } from './types'
+import type { Campaign, Idea, IdeaOrigin, Moment, Platform, Post } from './types'
 import { blankCampaign, sampleCampaign, sampleIdeas, samplePosts, SAMPLE_CAMPAIGN_ID, SAMPLE_DRAFTS, SAMPLE_MOMENTS, SAMPLE_TRANSCRIPT } from './demo'
 import { addDaysKey, fromKey, sortPosts, todayKey, weekdayName } from './dates'
 import { findFlags } from './safety'
@@ -466,21 +466,29 @@ function useStoreValue() {
   }, [setPlan])
 
   /** Checks the scheduling rules. Returns a reason when the move isn't allowed. */
-  const checkMove = useCallback((id: string, date: string): string | null => {
+  const checkMove = useCallback((id: string, date: string, platform?: Platform): string | null => {
     const p = plan?.posts.find(x => x.id === id)
     if (!p || !plan) return null
-    const r = canPlace(plan.posts, p, date, perWeek(plan.campaign))
+    const r = canPlace(plan.posts, platform ? { ...p, platform } : p, date, perWeek(plan.campaign))
     return r.ok ? null : r.reason
   }, [plan])
 
-  const movePost = useCallback((id: string, date: string) => {
+  /** Moves a post to another day and/or platform, with the scheduling rules and an Undo. */
+  const movePost = useCallback((id: string, date: string, platform?: Platform) => {
     const before = plan?.posts.find(p => p.id === id)
-    if (!before || before.date === date) return
-    const why = checkMove(id, date)
+    if (!before) return
+    const plat = platform ?? before.platform
+    if (before.date === date && before.platform === plat) return
+    const why = checkMove(id, date, plat)
     if (why) { showToast(why); return }
-    setPlan(d => ({ ...d, posts: d.posts.map(p => p.id === id ? { ...p, date } : p).sort(sortPosts) }))
-    showToast(`Moved to ${weekdayName(date)}.`, () => {
-      setPlan(d => ({ ...d, posts: d.posts.map(p => p.id === id ? { ...p, date: before.date } : p).sort(sortPosts) }))
+    const platformChanged = plat !== before.platform
+    const backToDraft = platformChanged && before.status === 'approved'
+    setPlan(d => ({ ...d, posts: d.posts.map(p => p.id === id ? { ...p, date, platform: plat, status: backToDraft ? 'draft' : p.status } : p).sort(sortPosts) }))
+    const where = platformChanged
+      ? (date !== before.date ? `Moved to ${plat} on ${weekdayName(date)}.` : `Moved to ${plat}.`)
+      : `Moved to ${weekdayName(date)}.`
+    showToast(`${where}${backToDraft ? ' It is a draft again, so give it a quick read.' : ''}`, () => {
+      setPlan(d => ({ ...d, posts: d.posts.map(p => p.id === id ? { ...p, date: before.date, platform: before.platform, status: before.status } : p).sort(sortPosts) }))
       setToast(null)
     })
   }, [plan, checkMove, showToast, setPlan])

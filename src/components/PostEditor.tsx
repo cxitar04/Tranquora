@@ -11,6 +11,7 @@ import { Switch } from './ui/switch'
 import { Tag } from './ui/tag'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from './PlansMenu'
+import { copyText, PLATFORM_URL, postIt } from '@/lib/share'
 
 function useIsDesktop() {
   const q = '(min-width: 1024px)'
@@ -75,18 +76,13 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
   const [askDelete, setAskDelete] = useState(false)
   const [copied, setCopied] = useState<null | 'ok' | 'fail'>(null)
   const copyTimer = useRef<number>()
-  const copyText = async () => {
-    let ok = false
-    try { await navigator.clipboard.writeText(full); ok = true } catch {
-      try {
-        const t = document.createElement('textarea'); t.value = full; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'
-        document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove()
-      } catch { ok = false }
-    }
-    setCopied(ok ? 'ok' : 'fail')
+  const flash = (v: 'ok' | 'fail') => {
+    setCopied(v)
     window.clearTimeout(copyTimer.current)
-    copyTimer.current = window.setTimeout(() => setCopied(null), 3000)
+    copyTimer.current = window.setTimeout(() => setCopied(null), 4000)
   }
+  const copyCaption = async () => flash((await copyText(full)) ? 'ok' : 'fail')
+  const onPostIt = async () => { const r = postIt(post, health); flash((await r.copied) ? 'ok' : 'fail') }
   const [dateNote, setDateNote] = useState<string | null>(null)
   const health = !!campaign?.isHealth
   const [ticked, setTicked] = useState(false)
@@ -195,7 +191,7 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
         </p>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="second" onClick={copyText}>
+          <Button variant="second" onClick={copyCaption}>
             {copied === 'ok' ? <Check aria-hidden className="h-4 w-4" /> : <Copy aria-hidden className="h-4 w-4" />}Copy caption
           </Button>
           <p aria-live="polite" className="text-label font-normal text-ink-muted">
@@ -247,7 +243,11 @@ function EditorBody({ post, onClose }: { post: Post; onClose: () => void }) {
             <>
               <p className="font-semibold">{justApprovedId === post.id ? 'Approved. This is the version you read.' : 'Approved.'}</p>
               <p className="mt-1 text-ink-muted">Post it in {post.platform} yourself, then mark it here. Tranquora never posts for you.</p>
-              <Button className="mt-3" onClick={() => markPosted(post.id)}>Mark as posted</Button>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {PLATFORM_URL[post.platform] && <Button onClick={onPostIt}>Post it on {post.platform}</Button>}
+                <Button variant={PLATFORM_URL[post.platform] ? 'second' : 'main'} onClick={() => markPosted(post.id)}>Mark as posted</Button>
+              </div>
+              {PLATFORM_URL[post.platform] && <p className="mt-2 text-label font-normal text-ink-muted">"Post it" copies your caption and opens {post.platform} in a new tab. Paste it there.</p>}
             </>
           ) : (
             <p className="font-semibold">Posted. Nice work.</p>

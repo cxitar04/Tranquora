@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2 } from 'lucide-react'
+import { PLATFORM_URL, postIt } from '@/lib/share'
 import { useStore, useTodayInfo } from '@/lib/store'
 import type { Post } from '@/lib/types'
 import { STATUS_LABEL } from '@/lib/types'
@@ -19,7 +20,7 @@ function dayWord(k: string) {
 }
 
 function TaskCard({ post, label }: { post: Post; label: 'To post' | 'Next up' }) {
-  const { markPosted, openEditor, movePost, checkMove } = useStore()
+  const { markPosted, openEditor, movePost, checkMove, campaign, showToast } = useStore()
   const [moving, setMoving] = useState(false)
   const days = Array.from({ length: 14 }, (_, i) => addDaysKey(post.date, i + 1)).filter(d => !checkMove(post.id, d)).slice(0, 7)
   const when = label === 'To post' ? `Today at ${timeLabel(post.time)}` : `${shortDate(post.date)} at ${timeLabel(post.time)}`
@@ -54,7 +55,15 @@ function TaskCard({ post, label }: { post: Post; label: 'To post' | 'Next up' })
         {post.status === 'draft' ? (
           <Button onClick={() => openEditor(post.id)}>Open and approve</Button>
         ) : label === 'To post' ? (
-          <Button onClick={() => markPosted(post.id)}>Mark as posted</Button>
+          <>
+            {PLATFORM_URL[post.platform] && (
+              <Button onClick={async () => {
+                const r = postIt(post, !!campaign?.isHealth)
+                showToast((await r.copied) ? `Caption copied. Paste it in ${post.platform}, then come back and mark it as posted.` : `${post.platform} is open. Open the post here to copy your caption.`)
+              }}>Post it on {post.platform}</Button>
+            )}
+            <Button variant={PLATFORM_URL[post.platform] ? 'second' : 'main'} onClick={() => markPosted(post.id)}>Mark as posted</Button>
+          </>
         ) : (
           <Button onClick={() => openEditor(post.id)}>Open the post</Button>
         )}
