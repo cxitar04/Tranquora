@@ -8,17 +8,19 @@ const CODE_KEY = 'tranquora-coach-code'
 const COOKIE_KEY = 'tranquora_coach_code'
 const MAX_SECONDS = 300
 
-// Some embedded browsers and privacy settings block local storage, which made the
+// Some embedded browsers and privacy settings block saved data, which made the
 // orb ask for the code on every visit. Keep it in memory for the visit and mirror
-// it in a cookie so at least one store survives.
+// it in session storage, local storage and a cookie so at least one store survives.
 let remembered = ''
 
 const readCode = () => {
   if (remembered) return remembered
-  try {
-    const v = localStorage.getItem(CODE_KEY)
-    if (v) { remembered = v; return v }
-  } catch { /* storage unavailable */ }
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      const v = store.getItem(CODE_KEY)
+      if (v) { remembered = v; return v }
+    } catch { /* storage unavailable */ }
+  }
   try {
     const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE_KEY}=([^;]*)`))
     if (m?.[1]) { remembered = decodeURIComponent(m[1]); return remembered }
@@ -28,14 +30,30 @@ const readCode = () => {
 
 const saveCode = (c: string) => {
   remembered = c
-  try { localStorage.setItem(CODE_KEY, c) } catch { /* storage unavailable */ }
+  for (const store of [localStorage, sessionStorage]) {
+    try { store.setItem(CODE_KEY, c) } catch { /* storage unavailable */ }
+  }
   try { document.cookie = `${COOKIE_KEY}=${encodeURIComponent(c)};max-age=31536000;path=/;samesite=strict;secure` } catch { /* cookies unavailable */ }
 }
 
 const forgetCode = () => {
   remembered = ''
-  try { localStorage.removeItem(CODE_KEY) } catch { /* storage unavailable */ }
+  for (const store of [localStorage, sessionStorage]) {
+    try { store.removeItem(CODE_KEY) } catch { /* storage unavailable */ }
+  }
   try { document.cookie = `${COOKIE_KEY}=;max-age=0;path=/` } catch { /* cookies unavailable */ }
+}
+
+// True when this page refuses to keep anything, so the helper text can explain
+// why the code cannot be remembered here.
+const storageBlocked = () => {
+  if (remembered) return false
+  try {
+    localStorage.setItem(CODE_KEY, '~t')
+    const ok = localStorage.getItem(CODE_KEY) === '~t'
+    localStorage.removeItem(CODE_KEY)
+    return !ok
+  } catch { return true }
 }
 
 const STATUS: Record<VoiceState, string> = {
@@ -172,7 +190,11 @@ export function CoachOrb() {
                 onChange={e => setCodeDraft(e.target.value)}
                 className="mt-1.5 min-h-[44px] w-full rounded-input border border-line bg-night px-3 text-body text-ink"
               />
-              <p className="mt-1.5 text-label font-normal text-ink-muted">You set this code when voice was set up. It stays on this device.</p>
+              <p className="mt-1.5 text-label font-normal text-ink-muted">
+                {storageBlocked()
+                  ? "This window blocks saved data (common in preview panes), so the code can't be kept here. Open the site in a normal Chrome tab and it will be remembered."
+                  : 'You set this code when voice was set up. It stays on this device.'}
+              </p>
               <div className="mt-3 flex gap-2">
                 <Button type="submit" size="sm" disabled={!codeDraft.trim()}>Save and start</Button>
                 <Button type="button" size="sm" variant="second" onClick={() => { setAskCode(false); setMessage(null) }}>Cancel</Button>
