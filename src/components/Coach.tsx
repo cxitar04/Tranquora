@@ -28,6 +28,7 @@ export function useCoach() {
     }
     switch (s.route) {
       case 'campaign': return coachFor('campaign')
+      case 'episodes': return coachFor('episodes')
       case 'ideas': return coachFor('ideas')
       case 'calendar': return coachFor(s.posts.some(p => p.status === 'draft') ? 'calendar-drafts' : 'calendar-clear')
       default:
@@ -47,6 +48,7 @@ export function useCoach() {
       case 'go-campaign': return s.go('campaign')
       case 'go-calendar': return s.go('calendar')
       case 'go-today': return s.go('today')
+      case 'go-ideas': return s.go('ideas')
       case 'open-today-post': return t.task && s.openEditor(t.task.id)
       case 'save-campaign': return s.saveCampaign()
       case 'add-to-calendar': return s.addToCalendar()
@@ -69,7 +71,7 @@ export function useCoach() {
       }
     }
   }
-  const screenName = editorPost ? 'Post editor' : { today: 'Today', campaign: 'Campaign (the brief)', ideas: 'Ideas', calendar: 'Calendar' }[s.route]
+  const screenName = editorPost ? 'Post editor' : { today: 'Today', campaign: 'Campaign (the brief)', episodes: 'Episodes (find moments in a transcript)', ideas: 'Ideas', calendar: 'Calendar' }[s.route]
   const ctx: CoachContext = { screen: screenName, step: `${view.step}. ${STEPS[view.step - 1]}`, campaign: s.campaign, post: editorPost }
   return { view, run, disabled, ctx, editorPost, updatePost: s.updatePost, aiBusy: s.aiBusy, tipKey: s.route === 'campaign' && !editorPost ? s.fieldTip : null }
 }

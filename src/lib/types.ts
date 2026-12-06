@@ -4,7 +4,7 @@ export type Goal = 'More listeners' | 'More followers' | 'More email signups' | 
 export type Platform = 'Instagram' | 'Facebook' | 'LinkedIn' | 'YouTube' | 'TikTok' | 'Newsletter'
 export type Weekday = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
 export type PostStatus = 'draft' | 'approved' | 'posted'
-export type IdeaOrigin = 'sample' | 'search' | 'general' | 'claude'
+export type IdeaOrigin = 'sample' | 'search' | 'general' | 'claude' | 'episode'
 
 export const PLATFORMS: Platform[] = ['Instagram', 'Facebook', 'LinkedIn', 'YouTube', 'TikTok', 'Newsletter']
 export const GOALS: Goal[] = ['More listeners', 'More followers', 'More email signups', 'More clients']
@@ -51,6 +51,20 @@ export interface Idea {
   publishedAt: string | null // yyyy-MM-dd
   origin: IdeaOrigin
   selected: boolean
+  /** Set when the idea came from a moment in an episode. */
+  hook?: string
+  quote?: string
+  time?: string | null
+}
+
+/** A moment Claude found in an episode transcript. */
+export interface Moment {
+  id: string
+  hook: string
+  quote: string
+  time: string | null
+  why: string
+  used: boolean
 }
 
 /** table: posts */

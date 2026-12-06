@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarDays, Lightbulb, Sun, Target } from 'lucide-react'
+import { AudioLines, CalendarDays, Lightbulb, Sun, Target } from 'lucide-react'
 import { useStore, type Route } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { PlansMenu, SaveNote } from './PlansMenu'
@@ -7,6 +7,7 @@ import { PlansMenu, SaveNote } from './PlansMenu'
 const NAV: { r: Route; label: string; Icon: typeof Sun }[] = [
   { r: 'today', label: 'Today', Icon: Sun },
   { r: 'campaign', label: 'Campaign', Icon: Target },
+  { r: 'episodes', label: 'Episodes', Icon: AudioLines },
   { r: 'ideas', label: 'Ideas', Icon: Lightbulb },
   { r: 'calendar', label: 'Calendar', Icon: CalendarDays },
 ]
@@ -28,7 +29,7 @@ export function TopBar() {
                   onClick={e => { e.preventDefault(); go(r) }}
                   aria-current={route === r ? 'page' : undefined}
                   className={cn(
-                    'inline-flex min-h-[44px] items-center rounded-pill px-6 text-button transition-colors duration-300',
+                    'inline-flex min-h-[44px] items-center rounded-pill px-4 xl:px-6 text-button transition-colors duration-300',
                     route === r ? 'bg-sunrise text-ink-on-bright' : 'text-ink hover:bg-studio',
                   )}
                 >
@@ -52,7 +53,7 @@ export function BottomNav() {
   if (editorId) return null
   return (
     <nav aria-label="Main menu" className="fixed inset-x-0 bottom-0 z-30 border-t border-line/25 bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-      <ul className="mx-auto grid max-w-[560px] grid-cols-4 gap-1 p-2">
+      <ul className="mx-auto grid max-w-[600px] grid-cols-5 gap-0.5 p-2">
         {NAV.map(({ r, label, Icon }) => (
           <li key={r}>
             <a
@@ -60,7 +61,7 @@ export function BottomNav() {
               onClick={e => { e.preventDefault(); go(r) }}
               aria-current={route === r ? 'page' : undefined}
               className={cn(
-                'flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-pill text-label transition-colors duration-300',
+                'flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-[16px] text-[12px] font-semibold leading-4 tracking-normal transition-colors duration-300',
                 route === r ? 'bg-sunrise text-ink-on-bright' : 'text-ink',
               )}
             >

@@ -1,15 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { format } from 'date-fns'
-import type { Campaign, Idea, IdeaOrigin, Post } from './types'
-import { blankCampaign, sampleCampaign, sampleIdeas, samplePosts, SAMPLE_CAMPAIGN_ID, SAMPLE_DRAFTS } from './demo'
+import type { Campaign, Idea, IdeaOrigin, Moment, Post } from './types'
+import { blankCampaign, sampleCampaign, sampleIdeas, samplePosts, SAMPLE_CAMPAIGN_ID, SAMPLE_DRAFTS, SAMPLE_MOMENTS, SAMPLE_TRANSCRIPT } from './demo'
 import { addDaysKey, fromKey, sortPosts, todayKey, weekdayName } from './dates'
 import { findFlags } from './safety'
 import { canPlace, findSlot, perWeek } from './schedule'
 import { openSaver, type Saver } from './persist'
-import { draftPosts, freshIdeas } from './ai'
+import { draftPosts, findMoments, freshIdeas } from './ai'
 
-export type Route = 'today' | 'campaign' | 'ideas' | 'calendar'
-export const ROUTES: Route[] = ['today', 'campaign', 'ideas', 'calendar']
+export type Route = 'today' | 'campaign' | 'episodes' | 'ideas' | 'calendar'
+export const ROUTES: Route[] = ['today', 'campaign', 'episodes', 'ideas', 'calendar']
 export type FieldTip = 'show' | 'listeners' | 'goal' | 'dates' | 'hours' | null
 export type SaveState = 'loading' | 'saved' | 'saving' | 'memory' | 'error'
 
@@ -25,6 +25,9 @@ export interface PlanData {
   ideaOrigin: IdeaOrigin
   /** The topic typed in the Ideas topic box, when Claude's ideas came from it. */
   ideaTopic?: string | null
+  /** Moments found in the last episode transcript. The transcript itself isn't saved. */
+  moments?: Moment[]
+  momentsFrom?: 'sample' | 'claude'
   missed: MissedEntry[]
   notice: string | null
   lighterDecisionAt: string | null
@@ -118,8 +121,9 @@ function useStoreValue() {
   const [calendarFocus, setCalendarFocus] = useState<string | null>(null)
   const [fieldTip, setFieldTip] = useState<FieldTip>(null)
   const [ideasLoading, setIdeasLoading] = useState(false)
-  const [aiBusy, setAiBusy] = useState<null | 'ideas' | 'calendar'>(null)
+  const [aiBusy, setAiBusy] = useState<null | 'ideas' | 'calendar' | 'episode'>(null)
   const [ideasTopicBusy, setIdeasTopicBusy] = useState<string | null>(null)
+  const [episodeText, setEpisodeText] = useState('')
   const [draft, setDraft] = useState<Campaign>(() => sampleCampaign())
   const [draftErrors, setDraftErrors] = useState<{ showName?: string; topic?: string }>({})
   const [coachCollapsed, setCoachCollapsed] = useState(false)
@@ -363,6 +367,41 @@ function useStoreValue() {
     }))
   }, [plan, aiBusy, setPlan, showToast])
 
+  // ---------- episodes ----------
+  /** Finds moments in a transcript. Returns an error line, or null when it worked. */
+  const findEpisodeMoments = useCallback(async (text: string): Promise<string | null> => {
+    if (aiBusy || !plan) return null
+    const t = text.trim()
+    if (t.length < 200) return 'Please paste a bit more of the transcript. A few minutes of talking is enough.'
+    const isSampleText = t === SAMPLE_TRANSCRIPT.trim()
+    let got: { hook: string; quote: string; time: string | null; why: string }[] | null
+    setAiBusy('episode')
+    if (isSampleText) { await new Promise(r => setTimeout(r, 900)); got = SAMPLE_MOMENTS }
+    else got = await findMoments(plan.campaign, t)
+    setAiBusy(null)
+    if (!got) return "I couldn't reach Claude just now. Your transcript is still here, so try again in a minute."
+    setPlan(d => ({ ...d, momentsFrom: isSampleText ? 'sample' : 'claude', moments: got!.map(m => ({ id: `m-${uid()}`, ...m, used: false })) }))
+    return null
+  }, [aiBusy, plan, setPlan])
+
+  const addMoment = useCallback((id: string) => {
+    const m = plan?.moments?.find(x => x.id === id)
+    const c = plan?.campaign
+    if (!m || !c) return
+    setPlan(d => {
+      const count = d.ideas.filter(i => i.selected).length
+      const title = m.hook.replace(/[.?!]+$/, '').split(' ').slice(0, 8).join(' ')
+      const idea: Idea = {
+        id: `idea-${uid()}`, campaignId: c.id, title,
+        whyNow: m.why, angle: `Use the moment where you say: "${m.quote}"`,
+        sourceName: null, sourceUrl: null, publishedAt: null, origin: 'episode',
+        selected: count < 3, hook: m.hook, quote: m.quote, time: m.time,
+      }
+      return { ...d, ideas: [idea, ...d.ideas], moments: d.moments?.map(x => x.id === id ? { ...x, used: true } : x) }
+    })
+    showToast('Added to your ideas. Tick up to 3, then add them to your calendar.')
+  }, [plan, setPlan, showToast])
+
   const addToCalendar = useCallback(async () => {
     if (aiBusy) return
     const c = plan?.campaign
@@ -379,9 +418,9 @@ function useStoreValue() {
         id: `post-${uid()}`, campaignId: c.id, ideaId: idea.id,
         platform: platforms[n % platforms.length], date: start, time: '12:00',
         title: idea.title,
-        clipName: 'Pick a clip from your latest episode', clipIsSample: false,
-        hook: (c.isSample && SAMPLE_DRAFTS[idea.title]?.hook) || `${idea.title}: here is what I want you to know.`,
-        caption: (c.isSample && SAMPLE_DRAFTS[idea.title]?.caption) || `${idea.whyNow} ${idea.angle}`,
+        clipName: idea.time ? `Episode clip at ${idea.time}` : 'Pick a clip from your latest episode', clipIsSample: false,
+        hook: (c.isSample && SAMPLE_DRAFTS[idea.title]?.hook) || idea.hook || `${idea.title}: here is what I want you to know.`,
+        caption: (c.isSample && SAMPLE_DRAFTS[idea.title]?.caption) || (idea.quote ? `"${idea.quote}" ${idea.whyNow}` : `${idea.whyNow} ${idea.angle}`),
         hashtags: c.isSample ? '#nervoussystem #breathwork #regulatedresilience' : '',
         cta: 'Follow so you catch the next episode.',
         whyMatters: idea.whyNow.split('. ')[0].replace(/\.?$/, '.'),
@@ -521,6 +560,7 @@ function useStoreValue() {
     toast, setToast, showToast,
     highlightIds, calendarFocus, setCalendarFocus,
     fieldTip, setFieldTip,
+    findEpisodeMoments, addMoment, episodeText, setEpisodeText, moments: plan?.moments ?? [], momentsFrom: plan?.momentsFrom ?? null,
     ideasLoading, toggleIdea, findNewIdeas, addToCalendar, getFreshIdeas, aiBusy,
     draft, setDraft, draftErrors, setDraftErrors, saveCampaign, fillSample,
     updatePost, movePost, checkMove, approvePost, markPosted, deletePost,

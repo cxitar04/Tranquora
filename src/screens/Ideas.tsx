@@ -15,6 +15,7 @@ const LABELS = {
   general: { label: 'General ideas', note: "Live search isn't on, so these come from AI and have no sources." },
   sample: { label: 'Sample ideas', note: 'These are sample ideas for the demo, so they have no sources.' },
   claude: { label: 'Ideas from Claude', note: 'These have no sources. Check any facts before you post.' },
+  episode: { label: 'Ideas from your episode', note: 'These come from your own words on the show.' },
 }
 
 function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
@@ -32,6 +33,9 @@ function IdeaCard({ idea, disabled }: { idea: Idea; disabled: boolean }) {
           <dd>{idea.angle}</dd>
         </div>
       </dl>
+      {idea.origin === 'episode' && (
+        <p className="mt-3 text-label font-normal text-ink-muted">From your episode{idea.time ? `, at ${idea.time}` : ''}</p>
+      )}
       {idea.sourceName && (
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-label font-normal text-ink-muted">
           {idea.sourceUrl ? (

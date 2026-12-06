@@ -6,7 +6,7 @@ import { Button } from './ui/button'
 
 const STEPS = [
   'Tell me about your show on Campaign.',
-  'Pick a few ideas. I turn them into draft posts on your calendar.',
+  'Pick a few ideas, or find moments in an episode. I turn them into draft posts on your calendar.',
   'Read each draft, fix anything I flag, and approve it.',
   'Post it yourself, then mark it as posted. Each day, Today shows what to post next.',
 ]

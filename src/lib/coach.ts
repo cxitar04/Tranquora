@@ -2,12 +2,12 @@ import type { FieldTip } from './store'
 
 export type CoachKey =
   | 'today-empty' | 'today-plan' | 'today-caughtup'
-  | 'campaign' | 'ideas' | 'calendar-drafts' | 'calendar-clear'
+  | 'campaign' | 'episodes' | 'ideas' | 'calendar-drafts' | 'calendar-clear'
   | 'editor' | 'editor-flagged' | 'editor-approved'
 
 export type CoachAction =
   | 'go-campaign' | 'open-today-post' | 'go-calendar' | 'save-campaign' | 'add-to-calendar'
-  | 'open-next-draft' | 'focus-approve' | 'use-calmer-words' | 'go-today'
+  | 'open-next-draft' | 'focus-approve' | 'use-calmer-words' | 'go-today' | 'go-ideas'
 
 export interface CoachView {
   key: CoachKey
@@ -61,6 +61,13 @@ export function coachFor(key: CoachKey, opts: { todayCount?: number; flagWord?: 
         next: "Then pick ideas you'd enjoy talking about.",
         button: { label: 'Save and see ideas', action: 'save-campaign' },
         help: 'For your topic, try: "Short breath practices for busy people who can’t switch off." Plain words work best.' }
+    case 'episodes':
+      return { key, step: 2,
+        now: 'Paste an episode transcript, and I’ll find 5 moments worth sharing.',
+        why: 'Your best posts come from what you already said on the show.',
+        next: 'Add the moments you like to your ideas, then to your calendar.',
+        button: { label: 'See my ideas', action: 'go-ideas' },
+        help: 'In Riverside, open your recording and export the transcript as a text file. Then pick that file here, or copy and paste the text.' }
     case 'ideas':
       return { key, step: 2,
         now: "Pick 1 to 3 ideas you'd enjoy talking about.",

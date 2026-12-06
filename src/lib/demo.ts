@@ -206,3 +206,25 @@ export const SAMPLE_DRAFTS: Record<string, { hook: string; caption: string }> = 
   'What recovery actually looks like': { hook: 'Real recovery cures anxiety. Stopping is not the same thing.', caption: 'Time off and true recovery are different. In this episode I explain the difference and how to plan for both.' },
   'Stress after the holidays': { hook: 'This simple plan cures anxiety about going back to work.', caption: 'The first week back can bring its own pressure. Here is a short plan to make it gentler.' },
 }
+
+/** Short sample transcript from Katrina's first episode, for the Episodes tab demo. */
+export const SAMPLE_TRANSCRIPT = `Regulated Resilience, Episode 1: Why you can't switch off
+
+[00:00] Katrina: Welcome to Regulated Resilience. I'm Katrina, and this show is for people who are great at their jobs and terrible at coming down after them.
+[01:12] Katrina: Here's what I hear every week. "I'm exhausted, but the second my head hits the pillow, my brain starts a meeting."
+[02:40] Katrina: That's not a willpower problem. Your body is still acting like the day isn't over.
+[04:05] Katrina: So let's try one thing together. Breathe in for 4. Out for 6. The longer exhale is the part that tells your body it can slow down.
+[05:30] Katrina: Do that five times. It takes less than a minute, and you can do it in the car before you walk in the door.
+[07:18] Katrina: A lot of my listeners tell me the hardest part isn't the work. It's the 20 minutes after work, when they're home but their body is still at the office.
+[09:02] Katrina: I call that the landing strip. Give yourself a landing strip. A short walk, a shower, a song. Something that says, the day is done.
+[11:45] Katrina: And please, if you've tried all of this and you still can't sleep for weeks, talk to your doctor. This show is for education, not a replacement for care.
+[13:20] Katrina: Next week, we'll talk about the holidays, and why family dinners can feel like a second shift.
+[14:10] Katrina: Thanks for listening. Take one slow breath before you press stop.`
+
+export const SAMPLE_MOMENTS: { hook: string; quote: string; time: string; why: string }[] = [
+  { hook: 'Your brain starts a meeting the second you lie down?', quote: "I'm exhausted, but the second my head hits the pillow, my brain starts a meeting.", time: '01:12', why: 'Your listeners will see themselves in this line right away.' },
+  { hook: "It's not a willpower problem.", quote: "That's not a willpower problem. Your body is still acting like the day isn't over.", time: '02:40', why: 'It takes the blame off your listener, which makes them want to hear more.' },
+  { hook: 'A 1 minute breath for the car, before you walk in the door.', quote: 'Breathe in for 4. Out for 6. The longer exhale is the part that tells your body it can slow down.', time: '04:05', why: 'A short practice people can try while they watch.' },
+  { hook: 'Give yourself a landing strip after work.', quote: 'I call that the landing strip. Give yourself a landing strip. A short walk, a shower, a song.', time: '09:02', why: 'A simple name people will remember and repeat.' },
+  { hook: 'The hardest part of the day might be the 20 minutes after work.', quote: "It's the 20 minutes after work, when they're home but their body is still at the office.", time: '07:18', why: 'A surprising angle that starts a conversation in the comments.' },
+]

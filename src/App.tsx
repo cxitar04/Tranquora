@@ -7,6 +7,7 @@ import { Welcome } from './components/Welcome'
 import { TodayScreen } from './screens/Today'
 import { CampaignScreen } from './screens/Campaign'
 import { IdeasScreen } from './screens/Ideas'
+import { EpisodesScreen } from './screens/Episodes'
 import { CalendarScreen } from './screens/Calendar'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
             <motion.div key={route} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.32 }}>
               {route === 'today' && <TodayScreen />}
               {route === 'campaign' && <CampaignScreen />}
+              {route === 'episodes' && <EpisodesScreen />}
               {route === 'ideas' && <IdeasScreen />}
               {route === 'calendar' && <CalendarScreen />}
             </motion.div>
